@@ -113,7 +113,8 @@ HOST_DEPFLAGS := -MMD -MP
 
 .PHONY: all test core-test ir-test decoder-test cpu-state-test arm64e-test \
 	catalog-structure-test catalog-coverage-test catalog-index-test \
-	catalog-differential-test catalog-test operand-extraction-test clean
+	catalog-differential-test catalog-test operand-extraction-test \
+	apple-m2-coverage-test apple-m2-coverage-reconciliation-test phase-35-integration-test clean
 
 all: $(CORE_TEST) $(IR_TEST) $(DECODER_TEST) $(AARCH64_CPU_STATE_TEST) $(ARM64E_TEST)
 
@@ -204,6 +205,25 @@ catalog-coverage-test: $(AARCH64_CATALOG_TEST)
 catalog-test: catalog-structure-test catalog-coverage-test catalog-index-test \
 	catalog-differential-test
 
+apple-m2-coverage-test: $(SECURITY_PROBE)
+	python3 $(AARCH64_TEST_DIR)/Validation/apple_m2_coverage_validation.py \
+		./$(SECURITY_PROBE) \
+		$${LLVM_MC:-$$(command -v llvm-mc-21 || command -v llvm-mc)}
+	python3 $(AARCH64_TEST_DIR)/Validation/apple_m2_coverage_check.py \
+		$(AARCH64_TEST_DIR)/Results
+
+apple-m2-coverage-reconciliation-test: $(SECURITY_PROBE) apple-m2-coverage-test
+	python3 $(AARCH64_TEST_DIR)/Validation/apple_m2_coverage_reconciliation.py \
+		./$(SECURITY_PROBE)
+	python3 $(AARCH64_TEST_DIR)/Validation/apple_m2_coverage_reconciliation_check.py \
+		$(AARCH64_TEST_DIR)/Results
+
+phase-35-integration-test: $(SECURITY_PROBE)
+	python3 $(AARCH64_TEST_DIR)/Validation/system_security_integration_validation.py \
+		./$(SECURITY_PROBE)
+	python3 $(AARCH64_TEST_DIR)/Validation/phase_35_integration_check.py \
+		$(AARCH64_TEST_DIR)/Results
+
 operand-extraction-test: $(AARCH64_OPERANDS_TEST) $(INTEGER_OPERANDS_REFERENCE) $(INTEGER_FORM_PROBE) $(CONTROL_FLOW_PROBE) $(MEMORY_PROBE) $(INTEGRATION_PROBE) $(SYSTEM_PROBE) $(SECURITY_PROBE)
 	./$(AARCH64_OPERANDS_TEST)
 	python3 $(AARCH64_TEST_DIR)/Validation/integer_operand_llvm_differential.py ./$(INTEGER_OPERANDS_REFERENCE)
@@ -226,7 +246,7 @@ operand-extraction-test: $(AARCH64_OPERANDS_TEST) $(INTEGER_OPERANDS_REFERENCE) 
 	python3 $(AARCH64_TEST_DIR)/Validation/system_validation.py ./$(SYSTEM_PROBE)
 	python3 $(AARCH64_TEST_DIR)/Validation/security_validation.py ./$(SECURITY_PROBE)
 
-test: $(CORE_TEST) $(IR_TEST) $(DECODER_TEST) $(AARCH64_CPU_STATE_TEST) $(ARM64E_TEST) catalog-test operand-extraction-test
+test: $(CORE_TEST) $(IR_TEST) $(DECODER_TEST) $(AARCH64_CPU_STATE_TEST) $(ARM64E_TEST) catalog-test operand-extraction-test apple-m2-coverage-test apple-m2-coverage-reconciliation-test phase-35-integration-test
 	./$(CORE_TEST)
 	./$(IR_TEST)
 	./$(DECODER_TEST)
@@ -235,3 +255,275 @@ test: $(CORE_TEST) $(IR_TEST) $(DECODER_TEST) $(AARCH64_CPU_STATE_TEST) $(ARM64E
 
 clean:
 	rm -rf $(HOST_BUILD_DIR)
+
+
+# Apple implementation-defined system register tests
+.PHONY: apple-sysreg-test
+apple-sysreg-test:
+	@mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) \
+	    Architecture/AARCH64/AARCH64SysReg.c \
+	    Architecture/AARCH64/AppleSysReg.c \
+	    Tests/Architecture/AARCH64/AppleSysRegHostTest.c \
+	    -o $(HOST_BUILD_DIR)/apple-sysreg-test
+	$(HOST_BUILD_DIR)/apple-sysreg-test
+
+.PHONY: apple-cpu-state-test
+apple-cpu-state-test:
+	@mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) \
+	    Architecture/AARCH64/AARCH64SysReg.c \
+	    Architecture/AARCH64/AppleSysReg.c \
+	    Architecture/AARCH64/AppleCPUState.c \
+	    Architecture/AARCH64/AppleFastIPI.c \
+	    Tests/Architecture/AARCH64/AppleCPUStateHostTest.c \
+	    -o $(HOST_BUILD_DIR)/apple-cpu-state-test
+	$(HOST_BUILD_DIR)/apple-cpu-state-test
+
+.PHONY: apple-fast-ipi-test
+apple-fast-ipi-test:
+	@mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) \
+	    Architecture/AARCH64/AppleFastIPI.c \
+	    Tests/Architecture/AARCH64/AppleFastIPIHostTest.c \
+	    -o $(HOST_BUILD_DIR)/apple-fast-ipi-test
+	$(HOST_BUILD_DIR)/apple-fast-ipi-test
+
+.PHONY: apple-smp-test
+apple-smp-test:
+	@mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) \
+	    Architecture/AARCH64/AARCH64CPUState.c \
+	    Architecture/AARCH64/AARCH64SysReg.c \
+	    Architecture/AARCH64/AppleSysReg.c \
+	    Architecture/AARCH64/AppleCPUState.c \
+	    Architecture/AARCH64/AppleFastIPI.c \
+	    Architecture/AARCH64/AppleSMP.c \
+	    Tests/Architecture/AARCH64/AppleSMPHostTest.c \
+	    -o $(HOST_BUILD_DIR)/apple-smp-test
+	$(HOST_BUILD_DIR)/apple-smp-test
+
+.PHONY: apple-aic-test
+apple-aic-test:
+	@mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) \
+	    Architecture/AARCH64/AARCH64CPUState.c \
+	    Architecture/AARCH64/AARCH64SysReg.c \
+	    Architecture/AARCH64/AppleSysReg.c \
+	    Architecture/AARCH64/AppleCPUState.c \
+	    Architecture/AARCH64/AppleFastIPI.c \
+	    Architecture/AARCH64/AppleSMP.c \
+	    Architecture/AARCH64/AppleAIC.c \
+	    Tests/Architecture/AARCH64/AppleAICHostTest.c \
+	    -o $(HOST_BUILD_DIR)/apple-aic-test
+	$(HOST_BUILD_DIR)/apple-aic-test
+
+.PHONY: apple-mmu-test
+apple-mmu-test:
+	@mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) \
+	    Architecture/AARCH64/AppleMMU.c \
+	    Tests/Architecture/AARCH64/AppleMMUHostTest.c \
+	    -o $(HOST_BUILD_DIR)/apple-mmu-test
+	$(HOST_BUILD_DIR)/apple-mmu-test
+
+.PHONY: apple-memory-bus-test
+apple-memory-bus-test:
+	@mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Architecture/AARCH64/AARCH64CPUState.c Architecture/AARCH64/AARCH64SysReg.c Architecture/AARCH64/AppleSysReg.c Architecture/AARCH64/AppleCPUState.c Architecture/AARCH64/AppleFastIPI.c Architecture/AARCH64/AppleSMP.c Architecture/AARCH64/AppleAIC.c Architecture/AARCH64/AppleMMU.c Architecture/AARCH64/AppleMemoryBus.c Tests/Architecture/AARCH64/AppleMemoryBusHostTest.c -o $(HOST_BUILD_DIR)/apple-memory-bus-test
+	$(HOST_BUILD_DIR)/apple-memory-bus-test
+
+.PHONY: apple-m3-comparison-test
+apple-m3-comparison-test:
+	python3 Tests/Decoder/AARCH64/Validation/apple_m3_comparison.py
+
+.PHONY: apple-m3-reconciliation-test
+apple-m3-reconciliation-test:
+	python3 Tests/Decoder/AARCH64/Validation/apple_m3_reconciliation.py
+
+
+.PHONY: apple-atomic-test
+apple-atomic-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Architecture/AARCH64/AppleAtomic.c Tests/Architecture/AARCH64/AppleAtomicHostTest.c -o $(HOST_BUILD_DIR)/apple-atomic-test
+	$(HOST_BUILD_DIR)/apple-atomic-test
+
+.PHONY: apple-atomic-decode-test
+apple-atomic-decode-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Architecture/AARCH64/AppleAtomic.c Tests/Architecture/AARCH64/AppleAtomicDecodeHostTest.c -o $(HOST_BUILD_DIR)/apple-atomic-decode-test
+	$(HOST_BUILD_DIR)/apple-atomic-decode-test
+
+.PHONY: apple-atomic-catalog-test
+apple-atomic-catalog-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Architecture/AARCH64/AppleAtomic.c Architecture/AARCH64/AppleAtomicCatalog.c Decoder/AARCH64/Catalog/AARCH64Catalog.c Tests/Architecture/AARCH64/AppleAtomicCatalogHostTest.c -o $(HOST_BUILD_DIR)/apple-atomic-catalog-test
+	$(HOST_BUILD_DIR)/apple-atomic-catalog-test
+
+.PHONY: apple-atomic-operands-test
+apple-atomic-operands-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Architecture/AARCH64/AppleAtomic.c Architecture/AARCH64/AppleAtomicCatalog.c Architecture/AARCH64/AARCH64SysReg.c Decoder/AARCH64/Catalog/AARCH64Catalog.c Decoder/AARCH64/Operands/AARCH64Operands.c Tests/Architecture/AARCH64/AppleAtomicOperandsHostTest.c -o $(HOST_BUILD_DIR)/apple-atomic-operands-test
+	$(HOST_BUILD_DIR)/apple-atomic-operands-test
+
+.PHONY: apple-atomic-memory-test
+apple-atomic-memory-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -pthread Core/MemoryBus.c Architecture/AARCH64/AppleAtomic.c Tests/Architecture/AARCH64/AppleAtomicMemoryHostTest.c -o $(HOST_BUILD_DIR)/apple-atomic-memory-test
+	$(HOST_BUILD_DIR)/apple-atomic-memory-test
+
+.PHONY: apple-casp-test
+apple-casp-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -pthread Core/MemoryBus.c Architecture/AARCH64/AppleAtomic.c Tests/Architecture/AARCH64/AppleCASPHostTest.c -o $(HOST_BUILD_DIR)/apple-casp-test
+	$(HOST_BUILD_DIR)/apple-casp-test
+
+.PHONY: apple-casp-decode-test
+apple-casp-decode-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Architecture/AARCH64/AppleAtomic.c Tests/Architecture/AARCH64/AppleCASPDecodeHostTest.c -o $(HOST_BUILD_DIR)/apple-casp-decode-test
+	$(HOST_BUILD_DIR)/apple-casp-decode-test
+
+.PHONY: apple-casp-catalog-test
+apple-casp-catalog-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Architecture/AARCH64/AppleAtomic.c Architecture/AARCH64/AppleAtomicCatalog.c Decoder/AARCH64/Catalog/AARCH64Catalog.c Tests/Architecture/AARCH64/AppleCASPCatalogHostTest.c -o $(HOST_BUILD_DIR)/apple-casp-catalog-test
+	$(HOST_BUILD_DIR)/apple-casp-catalog-test
+
+.PHONY: apple-casp-operands-test
+apple-casp-operands-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Architecture/AARCH64/AppleAtomic.c Architecture/AARCH64/AppleAtomicCatalog.c Architecture/AARCH64/AARCH64SysReg.c Decoder/AARCH64/Catalog/AARCH64Catalog.c Decoder/AARCH64/Operands/AARCH64Operands.c Tests/Architecture/AARCH64/AppleCASPOperandsHostTest.c -o $(HOST_BUILD_DIR)/apple-casp-operands-test
+	$(HOST_BUILD_DIR)/apple-casp-operands-test
+
+.PHONY: apple-exclusive-generation-test
+apple-exclusive-generation-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Architecture/AARCH64/AppleAtomic.c Tests/Architecture/AARCH64/AppleExclusiveGenerationHostTest.c -o $(HOST_BUILD_DIR)/apple-exclusive-generation-test
+	$(HOST_BUILD_DIR)/apple-exclusive-generation-test
+
+.PHONY: apple-exclusive-load-test
+apple-exclusive-load-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Tests/Architecture/AARCH64/AppleExclusiveLoadHostTest.c -o $(HOST_BUILD_DIR)/apple-exclusive-load-test
+	$(HOST_BUILD_DIR)/apple-exclusive-load-test
+
+.PHONY: apple-exclusive-store-test
+apple-exclusive-store-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -pthread Core/MemoryBus.c Architecture/AARCH64/AppleAtomic.c Tests/Architecture/AARCH64/AppleExclusiveStoreHostTest.c -o $(HOST_BUILD_DIR)/apple-exclusive-store-test
+	$(HOST_BUILD_DIR)/apple-exclusive-store-test
+
+.PHONY: apple-exclusive-pair-test
+apple-exclusive-pair-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -pthread Core/MemoryBus.c Architecture/AARCH64/AppleAtomic.c Tests/Architecture/AARCH64/AppleExclusivePairHostTest.c -o $(HOST_BUILD_DIR)/apple-exclusive-pair-test
+	$(HOST_BUILD_DIR)/apple-exclusive-pair-test
+
+.PHONY: apple-exclusive-cpu-test
+apple-exclusive-cpu-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Architecture/AARCH64/AARCH64CPUState.c Architecture/AARCH64/AARCH64SysReg.c Architecture/AARCH64/AppleSysReg.c Architecture/AARCH64/AppleCPUState.c Architecture/AARCH64/AppleFastIPI.c Architecture/AARCH64/AppleSMP.c Tests/Architecture/AARCH64/AppleExclusiveCPUHostTest.c -o $(HOST_BUILD_DIR)/apple-exclusive-cpu-test
+	$(HOST_BUILD_DIR)/apple-exclusive-cpu-test
+
+.PHONY: apple-exclusive-lifecycle-test
+apple-exclusive-lifecycle-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Architecture/AARCH64/AARCH64CPUState.c Architecture/AARCH64/AARCH64SysReg.c Architecture/AARCH64/AppleSysReg.c Architecture/AARCH64/AppleCPUState.c Architecture/AARCH64/AppleFastIPI.c Architecture/AARCH64/AppleSMP.c Tests/Architecture/AARCH64/AppleExclusiveLifecycleHostTest.c -o $(HOST_BUILD_DIR)/apple-exclusive-lifecycle-test
+	$(HOST_BUILD_DIR)/apple-exclusive-lifecycle-test
+
+.PHONY: apple-exclusive-decode-test
+apple-exclusive-decode-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Architecture/AARCH64/AppleExclusive.c Tests/Architecture/AARCH64/AppleExclusiveDecodeHostTest.c -o $(HOST_BUILD_DIR)/apple-exclusive-decode-test
+	$(HOST_BUILD_DIR)/apple-exclusive-decode-test
+
+.PHONY: apple-exclusive-catalog-test
+apple-exclusive-catalog-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Architecture/AARCH64/AppleExclusive.c Architecture/AARCH64/AppleExclusiveCatalog.c Architecture/AARCH64/AARCH64SysReg.c Decoder/AARCH64/Catalog/AARCH64Catalog.c Tests/Architecture/AARCH64/AppleExclusiveCatalogHostTest.c -o $(HOST_BUILD_DIR)/apple-exclusive-catalog-test
+	$(HOST_BUILD_DIR)/apple-exclusive-catalog-test
+
+.PHONY: apple-exclusive-operands-test
+apple-exclusive-operands-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Architecture/AARCH64/AppleExclusive.c Architecture/AARCH64/AppleExclusiveCatalog.c Architecture/AARCH64/AARCH64SysReg.c Decoder/AARCH64/Catalog/AARCH64Catalog.c Decoder/AARCH64/Operands/AARCH64Operands.c Tests/Architecture/AARCH64/AppleExclusiveOperandsHostTest.c -o $(HOST_BUILD_DIR)/apple-exclusive-operands-test
+	$(HOST_BUILD_DIR)/apple-exclusive-operands-test
+
+.PHONY: apple-ordered-operands-test
+apple-ordered-operands-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Architecture/AARCH64/AARCH64SysReg.c Decoder/AARCH64/Catalog/AARCH64Catalog.c Decoder/AARCH64/Operands/AARCH64Operands.c Tests/Architecture/AARCH64/AppleOrderedOperandsHostTest.c -o $(HOST_BUILD_DIR)/apple-ordered-operands-test
+	$(HOST_BUILD_DIR)/apple-ordered-operands-test
+
+.PHONY: apple-lor-operands-test
+apple-lor-operands-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Architecture/AARCH64/AARCH64SysReg.c Decoder/AARCH64/Catalog/AARCH64Catalog.c Decoder/AARCH64/Operands/AARCH64Operands.c Tests/Architecture/AARCH64/AppleLOROperandsHostTest.c -o $(HOST_BUILD_DIR)/apple-lor-operands-test
+	$(HOST_BUILD_DIR)/apple-lor-operands-test
+
+.PHONY: apple-lrcpc-operands-test
+apple-lrcpc-operands-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Architecture/AARCH64/AARCH64SysReg.c Decoder/AARCH64/Catalog/AARCH64Catalog.c Decoder/AARCH64/Operands/AARCH64Operands.c Tests/Architecture/AARCH64/AppleLRCPCOperandsHostTest.c -o $(HOST_BUILD_DIR)/apple-lrcpc-operands-test
+	$(HOST_BUILD_DIR)/apple-lrcpc-operands-test
+
+.PHONY: apple-lrcpc2-operands-test
+apple-lrcpc2-operands-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Architecture/AARCH64/AARCH64SysReg.c Decoder/AARCH64/Catalog/AARCH64Catalog.c Decoder/AARCH64/Operands/AARCH64Operands.c Tests/Architecture/AARCH64/AppleLRCPC2OperandsHostTest.c -o $(HOST_BUILD_DIR)/apple-lrcpc2-operands-test
+	$(HOST_BUILD_DIR)/apple-lrcpc2-operands-test
+
+.PHONY: apple-memory-ordering-test
+apple-memory-ordering-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Tests/Architecture/AARCH64/AppleMemoryOrderingHostTest.c -o $(HOST_BUILD_DIR)/apple-memory-ordering-test
+	$(HOST_BUILD_DIR)/apple-memory-ordering-test
+
+.PHONY: apple-memory-ordering-integration-test
+apple-memory-ordering-integration-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Architecture/AARCH64/AARCH64SysReg.c Decoder/AARCH64/Catalog/AARCH64Catalog.c Decoder/AARCH64/Operands/AARCH64Operands.c Tests/Architecture/AARCH64/AppleMemoryOrderingIntegrationHostTest.c -o $(HOST_BUILD_DIR)/apple-memory-ordering-integration-test
+	$(HOST_BUILD_DIR)/apple-memory-ordering-integration-test
+
+.PHONY: apple-memory-barrier-test
+apple-memory-barrier-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Tests/Architecture/AARCH64/AppleMemoryBarrierHostTest.c -o $(HOST_BUILD_DIR)/apple-memory-barrier-test
+	$(HOST_BUILD_DIR)/apple-memory-barrier-test
+
+.PHONY: apple-memory-barrier-integration-test
+apple-memory-barrier-integration-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Architecture/AARCH64/AARCH64SysReg.c Decoder/AARCH64/Catalog/AARCH64Catalog.c Decoder/AARCH64/Operands/AARCH64Operands.c Tests/Architecture/AARCH64/AppleMemoryBarrierIntegrationHostTest.c -o $(HOST_BUILD_DIR)/apple-memory-barrier-integration-test
+	$(HOST_BUILD_DIR)/apple-memory-barrier-integration-test
+
+.PHONY: apple-memory-ordering-execution-test
+apple-memory-ordering-execution-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Tests/Architecture/AARCH64/AppleMemoryOrderingExecutionHostTest.c -o $(HOST_BUILD_DIR)/apple-memory-ordering-execution-test
+	$(HOST_BUILD_DIR)/apple-memory-ordering-execution-test
+
+.PHONY: apple-ordered-memory-test
+apple-ordered-memory-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Tests/Architecture/AARCH64/AppleOrderedMemoryHostTest.c -o $(HOST_BUILD_DIR)/apple-ordered-memory-test
+	$(HOST_BUILD_DIR)/apple-ordered-memory-test
+
+.PHONY: apple-ordered-atomic-test
+apple-ordered-atomic-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Architecture/AARCH64/AppleAtomic.c Tests/Architecture/AARCH64/AppleOrderedAtomicHostTest.c -o $(HOST_BUILD_DIR)/apple-ordered-atomic-test
+	$(HOST_BUILD_DIR)/apple-ordered-atomic-test
+
+.PHONY: apple-ordered-exclusive-test
+apple-ordered-exclusive-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Tests/Architecture/AARCH64/AppleOrderedExclusiveHostTest.c -o $(HOST_BUILD_DIR)/apple-ordered-exclusive-test
+	$(HOST_BUILD_DIR)/apple-ordered-exclusive-test
+
+.PHONY: apple-cpu-ordered-exclusive-test
+apple-cpu-ordered-exclusive-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Tests/Architecture/AARCH64/AppleCPUOrderedExclusiveHostTest.c -o $(HOST_BUILD_DIR)/apple-cpu-ordered-exclusive-test
+	$(HOST_BUILD_DIR)/apple-cpu-ordered-exclusive-test

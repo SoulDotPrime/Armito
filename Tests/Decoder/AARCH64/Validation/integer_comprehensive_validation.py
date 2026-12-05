@@ -10,7 +10,7 @@ import integer_implicit_operands as implicit
 import integer_alias_predicates as aliasmod
 
 REPORT = "Tests/Decoder/AARCH64/Results/integer_comprehensive_validation.csv"
-REPORT_SHA256 = "3f24c847e36c8df3cfa51db23146c11bcb903dbb6414afccedb21e06fcec2b49"
+REPORT_SHA256 = "9954e297b89b02a42c3ed3abc6de46e2bd325cbc2aa86f28e62fdf1b9818b657"
 
 
 def historical_text(text):
@@ -72,7 +72,7 @@ def main(probe):
     seed_llvm = differential.llvm_disassemble(seed_words)
 
     output = io.StringIO(newline="")
-    writer = csv.writer(output)
+    writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("record_type", "form", "operation", "family", "encoding",
                      "canonical", "alias", "extraction", "operands", "reads",
                      "writes", "implicit_reads", "nzcv_read", "nzcv_write",

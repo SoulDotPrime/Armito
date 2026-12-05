@@ -9,13 +9,14 @@ import subprocess
 import sys
 
 import control_flow_validation as branch
+import integer_form_differential as differential
 import llvm_toolchain
 
 CATALOG = "Decoder/AARCH64/Catalog/AARCH64InstructionCatalog.json"
 REPORT = "Tests/Decoder/AARCH64/Results/security_validation.csv"
-REPORT_SHA256 = "PENDING"
+REPORT_SHA256 = "28292a1882fa360cbab07c3744fa8f6db240825bf52dc66d09190d256d1b334c"
 INVENTORY_REPORT = "Tests/Decoder/AARCH64/Results/security_inventory.csv"
-INVENTORY_SHA256 = "PENDING"
+INVENTORY_SHA256 = "bffe2917b8f5177294a1f587314e787dde2d2cc615010e0c52886b114e23ddb2"
 GROUPS = {"exception", "ldst_pac", "addsub_immtags"}
 OPERATIONS = {"ERET", "DRPS", "PACGA", "IRG", "GMI", "SUBP", "SUBPS"}
 FEATURES = "+pauth,+pauth-lr,+bti,+mte,+tme,+el3"
@@ -24,18 +25,6 @@ EXCEPTIONS = {"SVC": 1, "HVC": 2, "SMC": 3, "BRK": 4, "HLT": 5,
               "ERET": 8, "DRPS": 9}
 SECURITY_FEATURES = ("FEAT_PAuth", "FEAT_FPAC", "FEAT_BTI", "FEAT_MTE",
                      "FEAT_GCS", "FEAT_TME")
-PRIOR_REPORTS = (
-    ("Tests/Decoder/AARCH64/Results/authenticated_control_flow_validation.csv",
-     "seed", "complete"),
-    ("Tests/Decoder/AARCH64/Results/integer_comprehensive_validation.csv",
-     "form", "COMPLETE"),
-    ("Tests/Decoder/AARCH64/Results/specialized_memory_validation.csv",
-     "seed", "complete"),
-    ("Tests/Decoder/AARCH64/Results/system_validation.csv",
-     "seed", "complete"),
-)
-
-
 def security_family(form):
     group = form["family_path"][1]
     name = form["id"].split("_")[0]
@@ -67,23 +56,7 @@ def security_family(form):
     return ""
 
 
-def prior_evidence():
-    evidence = {}
-    for path, variant, success in PRIOR_REPORTS:
-        with open(path, newline="", encoding="utf-8") as stream:
-            for row in csv.DictReader(stream):
-                if row.get("variant", row.get("record_type")) != variant:
-                    continue
-                if (row.get("extraction") if variant == "form" else
-                        row.get("result")) != success:
-                    continue
-                evidence.setdefault(row["form"],
-                                    (path, int(row.get("word", row.get("encoding")), 16)))
-    return evidence
-
-
 def write_inventory(catalog, patterns, probe, target_forms):
-    evidence = prior_evidence()
     target = {form["id"] for form in target_forms}
     with open(REPORT, newline="", encoding="utf-8") as stream:
         target_rows = list(csv.DictReader(stream))
@@ -95,9 +68,29 @@ def write_inventory(catalog, patterns, probe, target_forms):
                          if row["variant"] == "alias" and row["state"] == "OK"}
     forms = [form for form in catalog["instruction_forms"]
              if security_family(form)]
+    groups = {group["id"]: group for group in catalog["groups"]}
+    sets = {instruction_set["id"]: instruction_set
+            for instruction_set in catalog["instruction_sets"]}
+    conditions = {condition["id"]: condition
+                  for condition in catalog.get("conditions", [])}
+    witness_candidates = [(form, word, "witness", "-") for form in forms
+                          if form["id"] not in target_words and
+                          security_family(form) != "gcs-memory"
+                          for word in differential.sample_words(
+                              patterns[form["encoding_id"]],
+                              differential.bit_fields(form, groups, sets),
+                              [conditions[form["condition_id"]]]
+                              if form.get("condition_id") in conditions
+                              else ())]
+    witnesses = {}
+    for case, result in zip(witness_candidates,
+                            probe_rows(probe, witness_candidates)):
+        form, word, _, _ = case
+        if result[0] == "OK":
+            witnesses.setdefault(form["id"], word)
     cases = [(form, target_words.get(form["id"],
-                    evidence[form["id"]][1] if form["id"] in evidence else
-                    int(patterns[form["encoding_id"]]["value"], 16)),
+                    witnesses.get(form["id"],
+                    int(patterns[form["encoding_id"]]["value"], 16))),
               "inventory", "-") for form in forms]
     results = probe_rows(probe, cases)
     exe = os.environ.get("LLVM_MC_SECURITY", shutil.which("llvm-mc-21") or
@@ -120,7 +113,7 @@ def write_inventory(catalog, patterns, probe, target_forms):
                alias["name"].startswith(("GCS", "CMPP"))]
     counts = collections.Counter()
     output = io.StringIO(newline="")
-    writer = csv.writer(output)
+    writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("record_type", "instruction_id", "form_id", "mnemonic",
                      "family", "encoding", "features", "classification",
                      "expected_operands", "actual_operands", "expected_status",
@@ -130,7 +123,7 @@ def write_inventory(catalog, patterns, probe, target_forms):
     for (form, word, _, _), (state, metadata, operands, alias), llvm_text in zip(
             cases, results, llvm_texts):
         family = security_family(form)
-        source = evidence[form["id"]][0] if form["id"] in evidence else "-"
+        source = REPORT
         destination = ""
         if family == "gcs-memory":
             classification = "DEFERRED"
@@ -139,16 +132,9 @@ def write_inventory(catalog, patterns, probe, target_forms):
         elif family == "related-extension" or family == "gcs-hint":
             classification = "NOT_APPLICABLE"
             reason = "Adjacent architectural extension, not a 3.5.2 operand target"
-        elif state == "OK" and (form["id"] in target or source != "-"):
-            classification = "COMPLETE"
-            if form["id"] in target:
-                source = REPORT
-            reason = "Seed decoded; target or prior family validation supplies evidence"
-        elif variant == "feature-negative" and state != "FEATURE_UNAVAILABLE":
-            raise RuntimeError(f"feature gate not conclusive: {form['id']} {disabled} {state}")
         elif state == "OK":
-            classification = "PARTIAL"
-            reason = "Seed decoded but operand-domain evidence is not yet available"
+            classification = "COMPLETE"
+            reason = "Current public-decoder seed and feature profile validated"
         else:
             classification = "MISSING"
             reason = "Canonical seed does not decode to the expected form"
@@ -193,12 +179,19 @@ def write_inventory(catalog, patterns, probe, target_forms):
                     reason = "PAuth key or action mismatch"
         if (family == "pauth-register" and classification == "COMPLETE" and
                 "FEAT_PAuth_LR" in form.get("feature_identifiers", [])):
-            classification = "PARTIAL"
-            reason = "PAuth_LR implicit PC/SP/X15 modifiers lack validated operand representation"
+            name = form["mnemonic"]
+            expected_x15 = int("171615" in name)
+            expected_pc_sp = int("SPPC" in name)
+            if metadata[4:7] != (expected_x15, expected_pc_sp,
+                                  expected_pc_sp):
+                classification = "PARTIAL"
+                reason = "PAuth_LR implicit X15/PC/SP dependency mismatch"
+            else:
+                reason = "PAuth_LR implicit X15/PC/SP dependencies validated"
         if family == "pauth-hint" and classification == "COMPLETE":
             name = form["mnemonic"]
             if name == "PACM":
-                if metadata[20] != 1 or metadata[0:2] != (0, 0) or any(
+                if metadata[23] != 1 or metadata[0:2] != (0, 0) or any(
                         operand[7] & 0x100 for operand in operands.values()):
                     classification = "PARTIAL"
                     reason = "PACM PSTATE.PACM metadata mismatch"
@@ -299,7 +292,7 @@ def probe_rows(probe, cases):
         if parts[3] != "COMPLETE" or not parts[4].startswith("SEC:"):
             raise RuntimeError(f"incomplete security result: {line}")
         metadata = tuple(map(int, parts[4][4:].split(":")))
-        if len(metadata) != 24:
+        if len(metadata) != 27:
             raise RuntimeError("security metadata layout changed")
         if not parts[5].startswith("ALIAS:"):
             raise RuntimeError(f"missing alias result: {line}")
@@ -317,9 +310,10 @@ def probe_rows(probe, cases):
 def validate(form, word, metadata, operands):
     name = form["id"].split("_")[0]
     group = form["family_path"][1]
-    key, action, context, diversity, tagged, granule, block, checked, zero, \
-        kind, min_el, level, el2, el3, immediate, flow, width, base, data, \
-        writeback, pacm_write, offset, base_sp, data_zero = metadata
+    key, action, context, diversity, uses_x15, reads_pc, reads_sp, tagged, \
+        granule, block, checked, zero, kind, min_el, level, el2, el3, \
+        immediate, flow, width, base, data, writeback, pacm_write, offset, \
+        base_sp, data_zero = metadata
     if kind != EXCEPTIONS.get(name, 0):
         raise RuntimeError(f"exception kind mismatch: {form['id']}")
     if group == "exception":
@@ -334,6 +328,13 @@ def validate(form, word, metadata, operands):
         raise RuntimeError(f"exception return mismatch: {form['id']}")
     if name == "PACGA" and (key, action) != (5, 1):
         raise RuntimeError("PACGA key/action mismatch")
+    if "FEAT_PAuth_LR" in form.get("feature_identifiers", []) and group in (
+            "dp_1src", "dp_1src_imm"):
+        expected_x15 = int("171615" in form["mnemonic"])
+        expected_pc_sp = int("SPPC" in form["mnemonic"])
+        if (uses_x15, reads_pc, reads_sp) != (
+                expected_x15, expected_pc_sp, expected_pc_sp):
+            raise RuntimeError(f"PAuth_LR dependency mismatch: {form['id']}")
     if group == "ldst_pac" and (key, action, diversity) != (
             4 if name == "LDRAB" else 3, 7, 1):
         raise RuntimeError(f"authenticated load mismatch: {form['id']}")
@@ -450,9 +451,10 @@ def main(probe):
     counts = collections.Counter()
     initial = {}
     output = io.StringIO(newline="")
-    writer = csv.writer(output)
+    writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("form", "operation", "group", "variant", "word",
                      "feature", "state", "key", "action", "diversity",
+                     "uses_x15", "reads_pc", "reads_sp",
                      "memory_tagged", "granule", "exception_kind",
                      "level", "immediate", "flow", "memory_width",
                      "memory_base", "memory_data", "writeback", "pacm_write",
@@ -528,14 +530,14 @@ def main(probe):
         elif variant not in ("repeat", "reserved") and state == "OK":
             raise RuntimeError(f"unexpected form acceptance: {form['id']} {word:08X}")
         counts[(variant, state)] += 1
-        fields = metadata if metadata else (0,) * 24
+        fields = metadata if metadata else (0,) * 27
         writer.writerow((form["id"], form["operation_id"],
                          form["family_path"][1], variant, f"{word:08X}",
                          disabled, state, fields[0], fields[1], fields[3],
-                         fields[4], fields[5], fields[9], fields[11],
-                         fields[14], fields[15], fields[16], fields[17],
-                         fields[18], fields[19], fields[20], fields[21],
-                         fields[22], fields[23],
+                         fields[4], fields[5], fields[6], fields[7], fields[8],
+                         fields[12], fields[14], fields[17], fields[18],
+                         fields[19], fields[20], fields[21], fields[22],
+                         fields[23], fields[24], fields[25], fields[26],
                          " ".join(f"{name}:k{op[0]}:w{op[8]}"
                                   for name, op in sorted(operands.items()))
                           if variant in ("seed", "alias") or

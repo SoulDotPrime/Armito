@@ -2,6 +2,8 @@
 /Docs/FIRMWARE/
 /Docs/AUDI/
 /Firmware/
+/Tests/
+/Tools/
 
 # Builds host e EDK2; arquivos intermediarios fora de Build/.
 /Build/

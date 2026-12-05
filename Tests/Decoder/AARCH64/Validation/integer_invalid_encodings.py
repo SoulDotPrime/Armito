@@ -9,7 +9,7 @@ import sys
 import integer_form_differential as differential
 
 REPORT = "Tests/Decoder/AARCH64/Results/integer_invalid_encodings.csv"
-REPORT_SHA256 = "550ba37f5e60486ee7ad1735403bc45d9d95c83f7d1353c6f923fcbb367e1d8f"
+REPORT_SHA256 = "d78759f42181fdea44df1d283fbb12da358c83649f064f44053aa0560da3d15c"
 
 
 def classify(form, word, fields, fixed_mask, fixed_value):
@@ -57,7 +57,7 @@ def main(probe):
     responses = differential.probe_rows(probe, requests)
     disassembly = differential.llvm_disassemble([word for _, word in requests])
     output = io.StringIO(newline="")
-    writer = csv.writer(output)
+    writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("form", "operation", "family", "variant", "encoding", "fixed_mask",
                      "expected", "probe", "llvm", "feature", "feature_gated",
                      "guest_has_feature", "result"))

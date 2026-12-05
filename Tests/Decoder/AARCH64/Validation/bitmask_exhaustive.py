@@ -10,7 +10,7 @@ import integer_immediate_differential as immediate
 
 
 REPORT = "Tests/Decoder/AARCH64/Results/bitmask_exhaustive.csv"
-REPORT_SHA256 = "ffbd31d7d7a6ad071602fc44b7b8fc776e0dc33cf62eaed80374f595ab4d8a3c"
+REPORT_SHA256 = "f081eaa60ad172281ca89812a188a54184f61e9a804c60bf0e0034bfbe3bd154"
 OPERATIONS = {"AND", "ORR", "EOR", "ANDS", "BFM", "SBFM", "UBFM"}
 
 
@@ -81,7 +81,7 @@ def main(probe):
     counts = collections.Counter()
     coverage = collections.defaultdict(set)
     output = io.StringIO(newline="")
-    writer = csv.writer(output)
+    writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("form", "operation", "width", "encoding", "N", "immr",
                      "imms", "status", "len", "levels", "S", "R", "diff",
                      "esize", "welem", "telem", "wmask", "tmask", "llvm"))

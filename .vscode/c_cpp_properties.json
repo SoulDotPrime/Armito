@@ -4,7 +4,7 @@
             "name": "Armito-EDK2",
             "includePath": [
                 "${workspaceFolder}/**",
-                "${env:HOME}/edk2/**"
+                "${env:HOME}/Build_Tools/edk2/**"
             ],
             "defines": [
                 "MDE_CPU_X64"
@@ -15,7 +15,7 @@
             "browse": {
                 "path": [
                     "${workspaceFolder}/**",
-                    "${env:HOME}/edk2/**"
+                    "${env:HOME}/Build_Tools/edk2/**"
                 ],
                 "limitSymbolsToIncludedHeaders": true
             }

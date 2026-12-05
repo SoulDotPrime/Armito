@@ -9,7 +9,7 @@ import sys
 import integer_form_differential as differential
 
 REPORT = "Tests/Decoder/AARCH64/Results/integer_implicit_operands.csv"
-REPORT_SHA256 = "6df6ade821c168b50a1f3846743be99700c66b0889375dca05ee86ac7e4734c0"
+REPORT_SHA256 = "a3678afae9313f6cef84ee0b9f7de73abbaad9773ac00a0d3179ec037aff03da"
 IMPLICIT = 0x100
 SPECIAL_SP = 1
 SPECIAL_ZERO = 2
@@ -127,7 +127,7 @@ def main(probe):
     responses = differential.probe_rows(probe, requests)
     accepted_forms = set()
     output = io.StringIO(newline="")
-    writer = csv.writer(output)
+    writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("form", "operation", "family", "encoding", "register", "value",
                      "implicit_read", "read", "write", "special", "width",
                      "nzcv_read", "nzcv_write", "carry_read", "cond_read",

@@ -10,7 +10,7 @@ import integer_form_differential as differential
 
 
 REPORT = "Tests/Decoder/AARCH64/Results/integer_alias_predicates.csv"
-REPORT_SHA256 = "e9f412f73d15c3595bb844da9dd9519da76f7fc8cdc92a057763b12cfd0babeb"
+REPORT_SHA256 = "3ac4d1eef9554319ad003e0f9abc12d18ba8df9b700dc6616d3a22e48a8948b0"
 
 
 def mask(value, width):
@@ -227,7 +227,7 @@ def main(probe):
     responses = differential.probe_rows(probe, [(form["id"], word) for form, word in cases])
     llvm = differential.llvm_disassemble([word for _, word in cases])
     output = io.StringIO(newline="")
-    writer = csv.writer(output)
+    writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("form", "operation", "encoding", "alias", "predicate", "preferred",
                      "candidate_count", "selected", "probe", "llvm", "result"))
     evidence = collections.defaultdict(collections.Counter)

@@ -92,6 +92,7 @@ typedef enum {
 #define AARCH64_OPERAND_FLAG_POST_INDEX 0x40u
 #define AARCH64_OPERAND_FLAG_ENCODING_SELECTOR 0x80u
 #define AARCH64_OPERAND_FLAG_IMPLICIT_REGISTER 0x100u
+#define AARCH64_OPERAND_FLAG_READ_WRITE 0x200u
 
 typedef enum {
     AARCH64_MEMORY_KIND_NONE = 0,
@@ -104,7 +105,11 @@ typedef enum {
     AARCH64_MEMORY_KIND_MOPS_SET,
     AARCH64_MEMORY_KIND_MTE_TAG,
     AARCH64_MEMORY_KIND_ATOMIC_RMW,
-    AARCH64_MEMORY_KIND_PREFETCH
+    AARCH64_MEMORY_KIND_PREFETCH,
+    AARCH64_MEMORY_KIND_EXCLUSIVE,
+    AARCH64_MEMORY_KIND_ORDERED,
+    AARCH64_MEMORY_KIND_LIMITED_ORDERED,
+    AARCH64_MEMORY_KIND_RCPC_ORDERED
 } AARCH64MemoryKind;
 
 typedef struct {
@@ -142,6 +147,7 @@ typedef struct {
     uint8_t pointer_auth_action;
     uint8_t pointer_auth_context;
     uint8_t pointer_auth_address_diversity;
+    uint8_t pointer_auth_uses_x15;
     uint8_t pstate_pacm_write;
     uint8_t control_flow;
     uint8_t branch_link;

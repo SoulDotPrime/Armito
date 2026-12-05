@@ -8,7 +8,7 @@ import sys
 CATALOG = "Decoder/AARCH64/Catalog/AARCH64InstructionCatalog.json"
 SOURCE = "Tests/Decoder/AARCH64/Results/integer_alias_predicates.csv"
 REPORT = "Tests/Decoder/AARCH64/Results/integer_alias_coverage.csv"
-REPORT_SHA256 = "05e1d7d7df3dde2c8aa1542d5a46a9e93ae0b62b9cee2b94a73b63d4bd0e5433"
+REPORT_SHA256 = "64094d01d7869f263d6c79c3d91557b657de205f2517fee8a37e1750d808b4ac"
 
 
 def is_constant(node, value):
@@ -52,7 +52,7 @@ def main():
                 if row["selected"] == row["alias"].split("::alias::")[1].lower():
                     counters["selected"] += 1
     output = io.StringIO(newline="")
-    writer = csv.writer(output)
+    writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("alias", "parent_form", "operation", "mnemonic", "predicate_class",
                      "pred_true", "pred_false", "verified", "selected", "reject",
                      "has_pos", "has_neg", "selected_ever", "predicate_functions"))

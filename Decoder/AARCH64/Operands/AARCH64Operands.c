@@ -393,6 +393,134 @@ static uint8_t AARCH64OperandsForwardedMemory(
         AARCH64OperandsFormHasGroup(form, "ldiappstilp");
 }
 
+
+/* M3-0005D3B1: architectural CASP recognition. */
+static uint8_t AARCH64OperandsPairCAS(
+    const AARCH64CatalogForm *form,
+    uint32_t encoding
+)
+{
+    return AARCH64OperandsFormHasGroup(form, "comswappr") &&
+        (encoding & 0xBFA07C00u) == 0x08207C00u;
+}
+
+
+/* M3-0005D4F3A: baseline exclusive memory forms. */
+static uint8_t AARCH64OperandsExclusiveMemory(
+    const AARCH64CatalogForm *form,
+    uint32_t encoding
+)
+{
+    if (!form)
+        return 0u;
+
+    if (AARCH64OperandsFormHasGroup(form, "ldstexclr") &&
+        (encoding & 0x3FA07C00u) == 0x08007C00u)
+        return 1u;
+
+    if (AARCH64OperandsFormHasGroup(form, "ldstexclp") &&
+        (encoding & 0xBFA00000u) == 0x88200000u)
+        return 2u;
+
+    return 0u;
+}
+
+
+/* M3-0005D5A1: baseline LDAR/STLR. */
+
+/* M3-0005D6A: RCpc acquire loads. */
+static uint8_t AARCH64OperandsRCpcMemory(
+    const AARCH64CatalogForm *form,
+    uint32_t encoding
+)
+{
+    return form &&
+        AARCH64OperandsFormHasGroup(form, "memop") &&
+        (encoding & 0x3FFFFC00u) == 0x38BFC000u;
+}
+
+
+/* M3-0005D6B1: FEAT_LRCPC2 unscaled memory. */
+static uint8_t AARCH64OperandsRCpc2Memory(
+    const AARCH64CatalogForm *form,
+    uint32_t encoding
+)
+{
+    if (!form ||
+        !AARCH64OperandsFormHasGroup(
+            form, "ldapstl_unscaled"))
+        return 0u;
+
+    switch (encoding & 0xFFE00C00u) {
+    case 0x19400000u:
+    case 0x59400000u:
+    case 0x19C00000u:
+    case 0x19800000u:
+    case 0x59C00000u:
+    case 0x59800000u:
+    case 0x99800000u:
+    case 0x99400000u:
+    case 0xD9400000u:
+    case 0x19000000u:
+    case 0x59000000u:
+    case 0x99000000u:
+    case 0xD9000000u:
+        return 1u;
+    default:
+        return 0u;
+    }
+}
+
+static uint8_t AARCH64OperandsOrderedDataWidth(
+    const AARCH64CatalogForm *form,
+    uint32_t encoding
+)
+{
+    if (AARCH64OperandsRCpc2Memory(form, encoding)) {
+        uint8_t opc =
+            (uint8_t)((encoding >> 22u) & 3u);
+
+        if (opc == 2u)
+            return 64u;
+
+        if (opc == 3u)
+            return 32u;
+    }
+
+    return (encoding >> 30u) == 3u ? 64u : 32u;
+}
+
+static uint8_t AARCH64OperandsOrderedIsLoad(
+    const AARCH64CatalogForm *form,
+    uint32_t encoding
+)
+{
+    if (AARCH64OperandsRCpc2Memory(form, encoding))
+        return ((encoding >> 22u) & 3u) != 0u;
+
+    if (AARCH64OperandsRCpcMemory(form, encoding))
+        return 1u;
+
+    return (uint8_t)((encoding >> 22u) & 1u);
+}
+
+static uint8_t AARCH64OperandsOrderedMemory(
+    const AARCH64CatalogForm *form,
+    uint32_t encoding
+)
+{
+    if (AARCH64OperandsRCpc2Memory(form, encoding))
+        return 1u;
+
+    if (AARCH64OperandsRCpcMemory(form, encoding))
+        return 1u;
+
+    return form &&
+        AARCH64OperandsFormHasGroup(form, "ldstord") &&
+        ((encoding & 0x3FBFFC00u) == 0x089FFC00u ||
+         (encoding & 0x3FBFFC00u) == 0x089F7C00u);
+}
+
 static uint8_t AARCH64OperandsMemoryRegisterWidth(
     const AARCH64CatalogForm *form,
     uint32_t encoding,
@@ -404,6 +532,48 @@ static uint8_t AARCH64OperandsMemoryRegisterWidth(
 
     if (AARCH64OperandsStringEquals(name, "Rn"))
         return 64u;
+
+
+    if (AARCH64OperandsPairCAS(form, encoding) &&
+        (AARCH64OperandsStringEquals(name, "Rs") ||
+         AARCH64OperandsStringEquals(name, "Rs2") ||
+         AARCH64OperandsStringEquals(name, "Rt") ||
+         AARCH64OperandsStringEquals(name, "Rt2")))
+        return (encoding & (1u << 30u)) ? 64u : 32u;
+
+
+
+    if (AARCH64OperandsOrderedMemory(form, encoding)) {
+        if (AARCH64OperandsStringEquals(name, "Rt"))
+            return AARCH64OperandsOrderedDataWidth(
+                form, encoding);
+    }
+
+    if (AARCH64OperandsExclusiveMemory(form, encoding)) {
+        if (AARCH64OperandsStringEquals(name, "Rs"))
+            return 32u;
+
+        if (AARCH64OperandsStringEquals(name, "Rt") ||
+            AARCH64OperandsStringEquals(name, "Rt2"))
+            return (encoding >> 30u) == 3u ? 64u : 32u;
+    }
+
+    /* M3-0005B3A: scalar LSE register widths */
+    if (AARCH64OperandsFormHasGroup(form, "memop") ||
+        AARCH64OperandsFormHasGroup(form, "comswap")) {
+
+        uint8_t scalar_lse =
+            (encoding & 0x3FA07C00u) == 0x08A07C00u ||
+            ((encoding & 0x3F200C00u) == 0x38200000u &&
+             ((encoding >> 12u) & 15u) <= 8u);
+
+        if (scalar_lse &&
+            (AARCH64OperandsStringEquals(name, "Rs") ||
+             AARCH64OperandsStringEquals(name, "Rt"))) {
+            return ((encoding >> 30u) & 3u) == 3u
+                ? 64u : 32u;
+        }
+    }
     if (AARCH64OperandsStringEquals(name, "Rd") ||
         AARCH64OperandsStringEquals(name, "Rs"))
         return 64u;
@@ -520,6 +690,25 @@ static uint8_t AARCH64OperandsSpecializedMemoryEncodingValid(
         return (size & 2u) == 0u &&
             ((size & 1u) == 0u || s == 0u);
     return 1;
+}
+
+
+/* M3-0005B3BC: scalar LSE architectural classification. */
+static uint8_t AARCH64OperandsScalarLSE(
+    const AARCH64CatalogForm *form,
+    uint32_t encoding
+)
+{
+    if (AARCH64OperandsFormHasGroup(form, "comswap") &&
+        (encoding & 0x3FA07C00u) == 0x08A07C00u)
+        return 2u;
+
+    if (AARCH64OperandsFormHasGroup(form, "memop") &&
+        (encoding & 0x3F200C00u) == 0x38200000u &&
+        ((encoding >> 12u) & 15u) <= 8u)
+        return 1u;
+
+    return 0u;
 }
 
 static void AARCH64OperandsSetMemoryMetadata(AARCH64OperandSet *set)
@@ -721,12 +910,294 @@ static void AARCH64OperandsSetMemoryMetadata(AARCH64OperandSet *set)
         }
         set->memory_offset = offset;
     }
+    {
+        uint8_t lse = AARCH64OperandsScalarLSE(form, encoding);
+
+        if (lse != 0u) {
+            uint8_t rs = (uint8_t)((encoding >> 16u) & 31u);
+            uint8_t rt = (uint8_t)(encoding & 31u);
+            uint8_t rn = (uint8_t)((encoding >> 5u) & 31u);
+            uint8_t width = (uint8_t)(8u << (encoding >> 30u));
+
+            set->memory_kind = AARCH64_MEMORY_KIND_ATOMIC_RMW;
+            set->memory_atomic = 1u;
+            set->memory_exclusive = 0u;
+            set->memory_direction = 4u;
+
+            set->memory_access_width = width;
+            set->memory_element_width = width;
+            set->memory_vector_width = 0u;
+            set->memory_total_bytes = (uint16_t)(width / 8u);
+
+            set->memory_base_register = rn;
+            set->memory_base_is_sp = rn == 31u;
+            set->memory_base_is_zero = 0u;
+
+            set->memory_data_register = rt;
+            set->memory_data_is_zero = rt == 31u;
+            set->memory_data_is_sp = 0u;
+            set->memory_data_bank = AARCH64_CATALOG_OPERAND_GPR;
+
+            set->memory_atomic_read_result =
+                (lse == 2u ? rs : rt) != 31u;
+
+            set->memory_acquire =
+                lse == 2u
+                ? (uint8_t)((encoding >> 22u) & 1u)
+                : (uint8_t)(((encoding >> 23u) & 1u) &&
+                            rt != 31u);
+
+            set->memory_release =
+                lse == 2u
+                ? (uint8_t)((encoding >> 15u) & 1u)
+                : (uint8_t)((encoding >> 22u) & 1u);
+
+            set->memory_writeback = 0u;
+            set->memory_offset = 0u;
+            set->memory_offset_register = 0xffu;
+            set->memory_execution_overlap = 0u;
+        }
+    }
+
+
     if (AARCH64OperandsStringStartsWithIgnoreCase(form->id, "PRFM_")) {
         set->memory_access_width = 0u;
         set->memory_element_width = 0u;
         set->memory_vector_width = 0u;
         set->memory_element_count = 0u;
         set->memory_register_count = 0u;
+    }
+}
+
+
+static void AARCH64OperandsSetCASPMetadata(
+    AARCH64OperandSet *set
+)
+{
+    uint32_t encoding = set->encoding;
+    uint8_t rs;
+    uint8_t rt;
+    uint8_t rn;
+    uint8_t width;
+
+    if (!AARCH64OperandsPairCAS(set->form, encoding))
+        return;
+
+    rs = (uint8_t)((encoding >> 16u) & 31u);
+    rt = (uint8_t)(encoding & 31u);
+    rn = (uint8_t)((encoding >> 5u) & 31u);
+
+    width = (encoding & (1u << 30u))
+        ? 64u : 32u;
+
+    set->memory_kind = AARCH64_MEMORY_KIND_ATOMIC_RMW;
+    set->memory_direction = 4u;
+    set->memory_atomic = 1u;
+    set->memory_exclusive = 0u;
+
+    set->memory_access_width = width * 2u;
+    set->memory_element_width = width;
+    set->memory_element_count = 2u;
+    set->memory_register_count = 2u;
+    set->memory_vector_width = 0u;
+    set->memory_total_bytes = width / 4u;
+
+    set->memory_base_register = rn;
+    set->memory_base_is_sp = rn == 31u;
+    set->memory_base_is_zero = 0u;
+
+    set->memory_data_register = rt;
+    set->memory_pair_register = rt + 1u;
+    set->memory_data_is_zero = 0u;
+    set->memory_data_is_sp = 0u;
+    set->memory_data_bank = AARCH64_CATALOG_OPERAND_GPR;
+
+    set->memory_atomic_read_result = 1u;
+
+    set->memory_acquire =
+        (uint8_t)((encoding >> 22u) & 1u);
+
+    set->memory_release =
+        (uint8_t)((encoding >> 15u) & 1u);
+
+    set->memory_writeback = 0u;
+    set->memory_offset = 0u;
+    set->memory_offset_register = 0xffu;
+
+    set->memory_literal = 0u;
+    set->memory_sign_extend = 0u;
+    set->memory_zero_extend = 0u;
+
+    set->memory_static_overlap =
+        rn != 31u &&
+        (rn == rs || rn == rs + 1u ||
+         rn == rt || rn == rt + 1u);
+
+    set->memory_execution_overlap = 0u;
+    set->memory_address_expression_resolved = 0u;
+}
+
+
+static void AARCH64OperandsSetExclusiveMetadata(
+    AARCH64OperandSet *set
+)
+{
+    uint32_t word = set->encoding;
+    uint8_t kind =
+        AARCH64OperandsExclusiveMemory(set->form, word);
+
+    uint8_t load;
+    uint8_t bits;
+    uint8_t count;
+    uint8_t rn, rt, rt2, rs;
+
+    if (!kind)
+        return;
+
+    load = (uint8_t)((word >> 22u) & 1u);
+    bits = (uint8_t)(8u << (word >> 30u));
+    count = kind == 2u ? 2u : 1u;
+
+    rn = (uint8_t)((word >> 5u) & 31u);
+    rt = (uint8_t)(word & 31u);
+    rt2 = (uint8_t)((word >> 10u) & 31u);
+    rs = (uint8_t)((word >> 16u) & 31u);
+
+    set->memory_direction = load ? 1u : 2u;
+    set->memory_exclusive = 1u;
+    set->memory_kind = AARCH64_MEMORY_KIND_EXCLUSIVE;
+    set->memory_atomic = 0u;
+
+    set->memory_access_width = bits * count;
+    set->memory_element_width = bits;
+    set->memory_element_count = count;
+    set->memory_register_count = count;
+    set->memory_vector_width = 0u;
+    set->memory_total_bytes = bits * count / 8u;
+
+    set->memory_base_register = rn;
+    set->memory_base_is_sp = rn == 31u;
+    set->memory_base_is_zero = 0u;
+
+    set->memory_data_register = rt;
+    set->memory_pair_register =
+        count == 2u ? rt2 : 0xffu;
+
+    set->memory_data_is_zero = rt == 31u;
+    set->memory_data_is_sp = 0u;
+    set->memory_data_bank = AARCH64_CATALOG_OPERAND_GPR;
+
+    set->memory_atomic_read_result = 0u;
+
+    set->memory_acquire =
+        load && ((word >> 15u) & 1u);
+
+    set->memory_release =
+        !load && ((word >> 15u) & 1u);
+
+    set->memory_writeback = 0u;
+    set->memory_offset = 0u;
+    set->memory_offset_register = 0xffu;
+    set->memory_offset_scale = 0u;
+    set->memory_offset_extend = 0u;
+    set->memory_offset_kind = 1u;
+
+    set->memory_literal = 0u;
+    set->memory_sign_extend = 0u;
+    set->memory_zero_extend = load && bits < 32u;
+
+    set->memory_static_overlap =
+        load
+            ? (count == 2u && rt == rt2)
+            : (rs == rt ||
+               (count == 2u && rs == rt2) ||
+               (rn != 31u && rs == rn));
+
+    set->memory_execution_overlap = 0u;
+    set->memory_address_expression_resolved = 0u;
+}
+
+
+static void AARCH64OperandsSetOrderedMetadata(
+    AARCH64OperandSet *set
+)
+{
+    uint32_t word = set->encoding;
+    uint8_t load, bits, rn, rt;
+
+    if (!AARCH64OperandsOrderedMemory(set->form, word))
+        return;
+
+    load = AARCH64OperandsOrderedIsLoad(set->form, word);
+    bits = (uint8_t)(8u << (word >> 30u));
+
+    rn = (uint8_t)((word >> 5u) & 31u);
+    rt = (uint8_t)(word & 31u);
+
+    set->memory_kind =
+        (AARCH64OperandsRCpcMemory(set->form, word) ||
+         AARCH64OperandsRCpc2Memory(set->form, word))
+            ? AARCH64_MEMORY_KIND_RCPC_ORDERED
+            : (word & (1u << 15u))
+                ? AARCH64_MEMORY_KIND_ORDERED
+                : AARCH64_MEMORY_KIND_LIMITED_ORDERED;
+    set->memory_direction = load ? 1u : 2u;
+
+    set->memory_acquire = load;
+    set->memory_release = !load;
+
+    set->memory_exclusive = 0u;
+    set->memory_atomic = 0u;
+    set->memory_atomic_read_result = 0u;
+
+    set->memory_access_width = bits;
+    set->memory_element_width = bits;
+    set->memory_element_count = 1u;
+    set->memory_register_count = 1u;
+    set->memory_vector_width = 0u;
+    set->memory_total_bytes = bits / 8u;
+
+    set->memory_base_register = rn;
+    set->memory_base_is_sp = rn == 31u;
+    set->memory_base_is_zero = 0u;
+
+    set->memory_data_register = rt;
+    set->memory_pair_register = 0xffu;
+    set->memory_data_is_zero = rt == 31u;
+    set->memory_data_is_sp = 0u;
+    set->memory_data_bank = AARCH64_CATALOG_OPERAND_GPR;
+
+    set->memory_writeback = 0u;
+    set->memory_offset = 0u;
+    set->memory_offset_register = 0xffu;
+    set->memory_offset_scale = 0u;
+    set->memory_offset_extend = 0u;
+    set->memory_offset_kind = 1u;
+
+    set->memory_literal = 0u;
+    set->memory_sign_extend = 0u;
+    set->memory_zero_extend = load && bits < 32u;
+
+    set->memory_static_overlap = 0u;
+    set->memory_execution_overlap = 0u;
+    set->memory_address_expression_resolved = 0u;
+
+    if (AARCH64OperandsRCpc2Memory(set->form, word)) {
+        uint8_t opc = (uint8_t)((word >> 22u) & 3u);
+        uint64_t raw = (word >> 12u) & 0x1ffu;
+
+        set->memory_offset = (uint64_t)
+            AARCH64OperandsSignExtend(raw, 9u);
+
+        set->memory_sign_extend =
+            opc == 2u || opc == 3u;
+
+        set->memory_zero_extend =
+            opc == 1u && bits < 32u;
+
+        /* STLUR is a release store, not an RCpc acquire. */
+        if (!load)
+            set->memory_kind = AARCH64_MEMORY_KIND_ORDERED;
     }
 }
 
@@ -1122,6 +1593,15 @@ static void AARCH64OperandsSetPointerAuthMetadata(AARCH64OperandSet *set)
         set->branch_reads_sp = 1u;
         set->branch_reads_pc = 1u;
     }
+    if (AARCH64OperandsNameStartsWith(set, "PACIA171615") ||
+        AARCH64OperandsNameStartsWith(set, "PACIB171615") ||
+        AARCH64OperandsNameStartsWith(set, "AUTIA171615") ||
+        AARCH64OperandsNameStartsWith(set, "AUTIB171615"))
+        set->pointer_auth_uses_x15 = 1u;
+    if (AARCH64OperandsStringContains(set->canonical_mnemonic, "SPPC")) {
+        set->branch_reads_sp = 1u;
+        set->branch_reads_pc = 1u;
+    }
 }
 
 static void AARCH64OperandsSetExceptionalControlMetadata(
@@ -1470,6 +1950,292 @@ static uint8_t AARCH64OperandsIntegerEncodingSelector(const char *name)
     return 0;
 }
 
+
+static uint8_t AARCH64OperandsNormalizeCASP(
+    AARCH64OperandSet *set
+)
+{
+    static const char *const names[] = {
+        "Rs", "Rs2", "Rt", "Rt2", "Rn"
+    };
+
+    uint8_t registers[5];
+    uint8_t width;
+    uint16_t i;
+    uint16_t j;
+
+    registers[0] = (uint8_t)((set->encoding >> 16u) & 31u);
+    registers[1] = registers[0] + 1u;
+
+    registers[2] = (uint8_t)(set->encoding & 31u);
+    registers[3] = registers[2] + 1u;
+
+    registers[4] = (uint8_t)((set->encoding >> 5u) & 31u);
+
+    if ((registers[0] & 1u) ||
+        (registers[2] & 1u))
+        return 0u;
+
+    width = (set->encoding & (1u << 30u))
+        ? 64u : 32u;
+
+    for (i = 0; i < 5u; ++i) {
+        AARCH64Operand *op = 0;
+
+        for (j = 0; j < set->operand_count; ++j) {
+            if (AARCH64OperandsStringEquals(
+                    set->operands[j].name, names[i])) {
+                if (op)
+                    return 0u;
+                op = &set->operands[j];
+            }
+        }
+
+        if (!op) {
+            if (!AARCH64OperandsAddSynthetic(
+                    set,
+                    names[i],
+                    AARCH64_CATALOG_OPERAND_GPR,
+                    AARCH64_CATALOG_OPERAND_ROLE_SOURCE,
+                    registers[i],
+                    registers[i],
+                    0,
+                    5u,
+                    0,
+                    AARCH64_OPERAND_FLAG_COMPOSITE))
+                return 0u;
+
+            op = &set->operands[
+                set->operand_count - 1u
+            ];
+        }
+
+        op->kind = AARCH64_CATALOG_OPERAND_GPR;
+
+        op->role = i == 4u
+            ? AARCH64_CATALOG_OPERAND_ROLE_BASE
+            : AARCH64_CATALOG_OPERAND_ROLE_SOURCE;
+
+        op->register_index = registers[i];
+        op->register_width = i == 4u ? 64u : width;
+
+        op->raw_value = registers[i];
+        op->value = registers[i];
+
+        op->register_special =
+            registers[i] != 31u
+                ? AARCH64_REGISTER_SPECIAL_NONE
+                : i == 4u
+                    ? AARCH64_REGISTER_SPECIAL_SP
+                    : AARCH64_REGISTER_SPECIAL_ZERO;
+
+        op->status = AARCH64_OPERAND_VALUE_INTERPRETED;
+
+        op->flags &= ~AARCH64_OPERAND_FLAG_READ_WRITE;
+
+        if (i < 2u && registers[i] != 31u)
+            op->flags |= AARCH64_OPERAND_FLAG_READ_WRITE;
+
+        if (i == 1u || i == 3u)
+            op->flags |=
+                AARCH64_OPERAND_FLAG_IMPLICIT_REGISTER |
+                AARCH64_OPERAND_FLAG_COMPOSITE;
+    }
+
+    return 1u;
+}
+
+
+static uint8_t AARCH64OperandsNormalizeExclusive(
+    AARCH64OperandSet *set
+)
+{
+    static const char *const names[] = {
+        "Rn", "Rt", "Rt2", "Rs"
+    };
+
+    uint32_t word = set->encoding;
+    uint8_t kind =
+        AARCH64OperandsExclusiveMemory(set->form, word);
+
+    uint8_t load = (uint8_t)((word >> 22u) & 1u);
+    uint8_t width = (word >> 30u) == 3u ? 64u : 32u;
+
+    uint8_t registers[] = {
+        (uint8_t)((word >> 5u) & 31u),
+        (uint8_t)(word & 31u),
+        (uint8_t)((word >> 10u) & 31u),
+        (uint8_t)((word >> 16u) & 31u)
+    };
+
+    uint16_t i, j;
+
+    if (!kind)
+        return 1u;
+
+    for (i = 0; i < 4u; ++i) {
+        AARCH64Operand *op = 0;
+
+        if ((i == 2u && kind != 2u) ||
+            (i == 3u && load))
+            continue;
+
+        for (j = 0; j < set->operand_count; ++j) {
+            if (AARCH64OperandsStringEquals(
+                    set->operands[j].name, names[i])) {
+                if (op)
+                    return 0u;
+                op = &set->operands[j];
+            }
+        }
+
+        if (!op) {
+            if (!AARCH64OperandsAddSynthetic(
+                    set, names[i],
+                    AARCH64_CATALOG_OPERAND_GPR,
+                    AARCH64_CATALOG_OPERAND_ROLE_SOURCE,
+                    registers[i], registers[i],
+                    0, 5u, 0,
+                    AARCH64_OPERAND_FLAG_COMPOSITE))
+                return 0u;
+
+            op = &set->operands[set->operand_count - 1u];
+        }
+
+        op->kind = AARCH64_CATALOG_OPERAND_GPR;
+
+        op->role = i == 0u
+            ? AARCH64_CATALOG_OPERAND_ROLE_BASE
+            : (i == 3u || load)
+                ? AARCH64_CATALOG_OPERAND_ROLE_DESTINATION
+                : AARCH64_CATALOG_OPERAND_ROLE_SOURCE;
+
+        op->register_index = registers[i];
+
+        op->register_width =
+            i == 0u ? 64u :
+            i == 3u ? 32u : width;
+
+        op->register_special =
+            registers[i] != 31u
+                ? AARCH64_REGISTER_SPECIAL_NONE
+                : i == 0u
+                    ? AARCH64_REGISTER_SPECIAL_SP
+                    : AARCH64_REGISTER_SPECIAL_ZERO;
+
+        op->raw_value = registers[i];
+        op->value = registers[i];
+        op->signed_value = registers[i];
+        op->status = AARCH64_OPERAND_VALUE_INTERPRETED;
+
+        op->flags &= ~AARCH64_OPERAND_FLAG_READ_WRITE;
+    }
+
+    return 1u;
+}
+
+
+static uint8_t AARCH64OperandsNormalizeOrdered(
+    AARCH64OperandSet *set
+)
+{
+    static const char *const names[] = {"Rn", "Rt"};
+
+    uint32_t word = set->encoding;
+    uint8_t load = AARCH64OperandsOrderedIsLoad(set->form, word);
+
+    uint8_t registers[] = {
+        (uint8_t)((word >> 5u) & 31u),
+        (uint8_t)(word & 31u)
+    };
+
+    uint16_t i, j;
+
+    for (i = 0; i < 2u; ++i) {
+        AARCH64Operand *op = 0;
+
+        for (j = 0; j < set->operand_count; ++j) {
+            if (AARCH64OperandsStringEquals(
+                    set->operands[j].name, names[i])) {
+                if (op)
+                    return 0u;
+                op = &set->operands[j];
+            }
+        }
+
+        if (!op) {
+            if (!AARCH64OperandsAddSynthetic(
+                    set, names[i],
+                    AARCH64_CATALOG_OPERAND_GPR,
+                    AARCH64_CATALOG_OPERAND_ROLE_SOURCE,
+                    registers[i], registers[i],
+                    0, 5u, 0,
+                    AARCH64_OPERAND_FLAG_COMPOSITE))
+                return 0u;
+
+            op = &set->operands[set->operand_count - 1u];
+        }
+
+        op->kind = AARCH64_CATALOG_OPERAND_GPR;
+
+        op->role = i == 0u
+            ? AARCH64_CATALOG_OPERAND_ROLE_BASE
+            : load
+                ? AARCH64_CATALOG_OPERAND_ROLE_DESTINATION
+                : AARCH64_CATALOG_OPERAND_ROLE_SOURCE;
+
+        op->register_index = registers[i];
+
+        op->register_width = i == 0u
+            ? 64u
+            : AARCH64OperandsOrderedDataWidth(set->form, word);
+
+        op->register_special =
+            registers[i] != 31u
+                ? AARCH64_REGISTER_SPECIAL_NONE
+                : i == 0u
+                    ? AARCH64_REGISTER_SPECIAL_SP
+                    : AARCH64_REGISTER_SPECIAL_ZERO;
+
+        op->raw_value = registers[i];
+        op->value = registers[i];
+        op->signed_value = registers[i];
+        op->status = AARCH64_OPERAND_VALUE_INTERPRETED;
+        op->flags &= ~AARCH64_OPERAND_FLAG_READ_WRITE;
+    }
+
+
+    if (AARCH64OperandsRCpc2Memory(set->form, word)) {
+        uint64_t raw = (word >> 12u) & 0x1ffu;
+        int64_t offset = AARCH64OperandsSignExtend(raw, 9u);
+        AARCH64Operand *imm = 0;
+
+        for (j = 0; j < set->operand_count; ++j) {
+            if (AARCH64OperandsStringEquals(
+                    set->operands[j].name, "imm9")) {
+                if (imm)
+                    return 0u;
+
+                imm = &set->operands[j];
+            }
+        }
+
+        if (!imm)
+            return 0u;
+
+        imm->role = AARCH64_CATALOG_OPERAND_ROLE_OFFSET;
+        imm->raw_value = raw;
+        imm->signed_value = offset;
+        imm->value = (uint64_t)offset;
+        imm->field_width = 9u;
+        imm->scale = 1u;
+        imm->status = AARCH64_OPERAND_VALUE_INTERPRETED;
+        imm->flags |= AARCH64_OPERAND_FLAG_SIGNED;
+    }
+
+    return 1u;
+}
+
 static uint8_t AARCH64OperandsAddCompositeOperands(
     AARCH64OperandSet *set
 )
@@ -1479,6 +2245,18 @@ static uint8_t AARCH64OperandsAddCompositeOperands(
     uint64_t value_b;
     uint64_t value_c;
     uint8_t width;
+
+
+
+    if (AARCH64OperandsOrderedMemory(form, set->encoding))
+        return AARCH64OperandsNormalizeOrdered(set);
+
+    if (AARCH64OperandsExclusiveMemory(form, set->encoding))
+        return AARCH64OperandsNormalizeExclusive(set);
+
+    if (AARCH64OperandsPairCAS(form, set->encoding))
+        return AARCH64OperandsNormalizeCASP(set);
+
 
     if (AARCH64OperandsFormHasGroup(form, "log_imm") &&
         AARCH64OperandsFindField(form, set->encoding, "N", &value_a, 0) &&
@@ -1880,17 +2658,11 @@ static uint8_t AARCH64OperandsAddCompositeOperands(
     if (AARCH64OperandsFormHasGroup(form, "ldst_pac")) {
         uint8_t rt = (uint8_t)(set->encoding & 31u);
         uint8_t rn = (uint8_t)((set->encoding >> 5) & 31u);
-        uint8_t writeback = (set->encoding & (1u << 11)) != 0u;
         int64_t simm10 = AARCH64OperandsSignExtend(
             ((set->encoding >> 12) & 0x1FFu) |
             (((set->encoding >> 22) & 1u) << 9), 10);
         uint64_t offset = (uint64_t)(simm10 * 8);
 
-        set->memory_data_register = rt;
-        set->memory_base_register = rn;
-        set->memory_offset = offset;
-        set->memory_writeback = writeback;
-        set->memory_access_width = 64u;
         set->pointer_auth_key = (set->encoding & (1u << 23))
             ? AARCH64_POINTER_AUTH_KEY_DB : AARCH64_POINTER_AUTH_KEY_DA;
         set->pointer_auth_action = AARCH64_POINTER_AUTH_ACTION_LOAD;
@@ -2526,6 +3298,48 @@ AARCH64OperandExtractionStatus AARCH64OperandsExtractWithProfile(
             AARCH64OperandsStringEquals(operand->name, "Rd") &&
             ((encoding >> 29) & 1u) != 0u)
             operand->register_special = AARCH64_REGISTER_SPECIAL_ZERO;
+        {
+            uint8_t lse = AARCH64OperandsScalarLSE(form, encoding);
+
+            if (lse != 0u &&
+                operand->kind == AARCH64_CATALOG_OPERAND_GPR) {
+
+                if (AARCH64OperandsStringEquals(operand->name, "Rn")) {
+                    operand->role = AARCH64_CATALOG_OPERAND_ROLE_BASE;
+                    operand->register_width = 64u;
+                    operand->register_special =
+                        operand->register_index == 31u
+                        ? AARCH64_REGISTER_SPECIAL_SP
+                        : AARCH64_REGISTER_SPECIAL_NONE;
+
+                } else if (
+                    AARCH64OperandsStringEquals(operand->name, "Rs") ||
+                    AARCH64OperandsStringEquals(operand->name, "Rt")) {
+
+                    operand->register_width =
+                        (encoding >> 30u) == 3u ? 64u : 32u;
+
+                    operand->register_special =
+                        operand->register_index == 31u
+                        ? AARCH64_REGISTER_SPECIAL_ZERO
+                        : AARCH64_REGISTER_SPECIAL_NONE;
+
+                    if (AARCH64OperandsStringEquals(operand->name, "Rs")) {
+                        operand->role = AARCH64_CATALOG_OPERAND_ROLE_SOURCE;
+                        if (lse == 2u &&
+                            operand->register_index != 31u)
+                            operand->flags |=
+                                AARCH64_OPERAND_FLAG_READ_WRITE;
+                    }
+                    else
+                        operand->role = lse == 2u
+                            ? AARCH64_CATALOG_OPERAND_ROLE_SOURCE
+                            : AARCH64_CATALOG_OPERAND_ROLE_DESTINATION;
+                }
+            }
+        }
+
+
         if (operand->status == AARCH64_OPERAND_VALUE_PARTIAL)
             saw_partial = 1;
         else if (operand->status == AARCH64_OPERAND_VALUE_RAW)
@@ -2543,6 +3357,9 @@ AARCH64OperandExtractionStatus AARCH64OperandsExtractWithProfile(
     AARCH64OperandsSetExceptionalControlMetadata(operands);
     AARCH64OperandsSetMemoryMetadata(operands);
     AARCH64OperandsSetSpecializedMemoryMetadata(operands);
+    AARCH64OperandsSetCASPMetadata(operands);
+    AARCH64OperandsSetExclusiveMetadata(operands);
+    AARCH64OperandsSetOrderedMetadata(operands);
     if (AARCH64OperandsFormHasGroup(form, "ldst_pac")) {
         int64_t offset = AARCH64OperandsSignExtend(
             ((encoding >> 12) & 0x1ffu) |

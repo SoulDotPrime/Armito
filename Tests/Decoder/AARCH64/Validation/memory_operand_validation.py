@@ -14,22 +14,22 @@ import llvm_toolchain
 
 CATALOG = "Decoder/AARCH64/Catalog/AARCH64InstructionCatalog.json"
 REPORT = "Tests/Decoder/AARCH64/Results/memory_operand_validation.csv"
-REPORT_SHA256 = "313b773c73ff173519effcb6513dc2abf0b53a38f6c5071bf94a632770967606"
+REPORT_SHA256 = "a3087fc955be4c947ed34c747dfa6377f20169704eacc41097ac66254b4d5ff9"
 PINNED = {
-    "integer_register_baseline.csv": "739a129672c95570dddc8b256f2dc9bf9dae2957b470fa8c531130e3f2534015",
-    "integer_immediate_all_candidates.csv": "ed292fcffc46970c987fddf22e2f73d7a7d7dd75831d5bb187f072b6b5e12fb9",
-    "integer_immediate_rejections.csv": "d6545bbcd94cc1fbdb27958e96640f6c83ec5d75a24b136fcb8f4595d1403c20",
-    "integer_register_rejections.csv": "3af651c064766b3d41778432e19134ab96e62d8e6e74decc0ccffd2f1bd94b32",
-    "bitmask_exhaustive.csv": "ffbd31d7d7a6ad071602fc44b7b8fc776e0dc33cf62eaed80374f595ab4d8a3c",
-    "integer_condition_audit.csv": "49b7cf96af57e6172f95bac7b25895d5013c4b5e7eca594a0bb5119f0105f8fe",
-    "integer_alias_predicates.csv": "e9f412f73d15c3595bb844da9dd9519da76f7fc8cdc92a057763b12cfd0babeb",
-    "integer_alias_coverage.csv": "05e1d7d7df3dde2c8aa1542d5a46a9e93ae0b62b9cee2b94a73b63d4bd0e5433",
-    "integer_implicit_operands.csv": "6df6ade821c168b50a1f3846743be99700c66b0889375dca05ee86ac7e4734c0",
-    "integer_invalid_encodings.csv": "550ba37f5e60486ee7ad1735403bc45d9d95c83f7d1353c6f923fcbb367e1d8f",
-    "integer_comprehensive_validation.csv": "3f24c847e36c8df3cfa51db23146c11bcb903dbb6414afccedb21e06fcec2b49",
-    "control_flow_validation.csv": "edddbdeab51b3491df3189d94445dbd19254a8e8e9443765adf0a1a61db4a4ff",
-    "authenticated_control_flow_validation.csv": "acebf7ec98c12d14000310c15cc65ef86dd5ba4b2dfed38b3e9541f07ca6e982",
-    "control_flow_comprehensive_validation.csv": "5a96fa23d0351af1660a1ffe46f2c0b0959368296882da5286503568c72dd62e",
+    "integer_register_baseline.csv": "7156484eacd4113dd191f8e55f4bb2a7f16fcb0ed09dd58e0351b821d4aec108",
+    "integer_immediate_all_candidates.csv": "fd2a654f7ddb8f100a49bbbee94bf2596aac30c2620fd60d01e68439caf792fa",
+    "integer_immediate_rejections.csv": "e69673e8a6a9d008010d35b796885601c32c3f4f64d9addc7e2fac8380b79aa0",
+    "integer_register_rejections.csv": "1cc6898c5dcfdccdf58582ea273177bae69e9723106f4eef8f64b42be9cbd1d3",
+    "bitmask_exhaustive.csv": "f081eaa60ad172281ca89812a188a54184f61e9a804c60bf0e0034bfbe3bd154",
+    "integer_condition_audit.csv": "76cd208f040804ccec1a9e25e49c560379aaf691310f0bb35b350d99f8866133",
+    "integer_alias_predicates.csv": "3ac4d1eef9554319ad003e0f9abc12d18ba8df9b700dc6616d3a22e48a8948b0",
+    "integer_alias_coverage.csv": "64094d01d7869f263d6c79c3d91557b657de205f2517fee8a37e1750d808b4ac",
+    "integer_implicit_operands.csv": "a3678afae9313f6cef84ee0b9f7de73abbaad9773ac00a0d3179ec037aff03da",
+    "integer_invalid_encodings.csv": "d78759f42181fdea44df1d283fbb12da358c83649f064f44053aa0560da3d15c",
+    "integer_comprehensive_validation.csv": "9954e297b89b02a42c3ed3abc6de46e2bd325cbc2aa86f28e62fdf1b9818b657",
+    "control_flow_validation.csv": "1ffd8b9babf78a579d07fbc3fcac6faad78b38ea448284ef4f2e0179c8b2bcc4",
+    "authenticated_control_flow_validation.csv": "700dfb83070143c9f9cd7a840a005cd7156876a91de65b0cf7f1d47ac2a78d5d",
+    "control_flow_comprehensive_validation.csv": "c37dbb2bde4df4bd61dc1905556cba898322b04cd98f61266c723d60f4bedeef",
 }
 CONVENTIONAL = frozenset((
     "ldst_pos", "ldst_regoff", "ldst_immpost", "ldst_immpre", "ldst_unscaled",
@@ -329,7 +329,7 @@ def main(probe):
     if len(ref_cases) != len(ref_text):
         raise RuntimeError(f"llvm ref count {len(ref_cases)}!={len(ref_text)}")
     output = io.StringIO(newline="")
-    writer = csv.writer(output)
+    writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("class", "form", "operation", "group", "feature", "variant",
                      "word", "result", "access_width", "elements", "direction",
                      "writeback", "base", "data", "pair", "sign", "zero",

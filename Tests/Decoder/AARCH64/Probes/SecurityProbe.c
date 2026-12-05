@@ -61,14 +61,33 @@ int main(int argc, char **argv)
             continue;
         }
         if (strcmp(disabled, "-") != 0) {
+            instruction.offset = 0;
+            instruction.address = address;
+            instruction.encoding = (uint32_t)word;
+            memset(&operands, 0, sizeof(operands));
+            if (AARCH64CatalogSetGuestProfile(&profile) !=
+                    AARCH64_CATALOG_PROFILE_CONFIGURED)
+                return 1;
+            status = ArmitoDecoderDecodeInstructionWithOperands(
+                &instruction, &result, &operands
+            );
+            AARCH64CatalogClearGuestProfile();
             if (catalog_result == AARCH64_CATALOG_EXTENSION_UNAVAILABLE) {
-                printf("%s\t%08X\tFEATURE_UNAVAILABLE\n", identifier, word);
+                printf("%s\t%08X\t%s\n", identifier, word,
+                    result == ARMITO_DECODE_UNSUPPORTED
+                    ? "FEATURE_UNAVAILABLE" : "PROFILE_ACCEPTED");
                 continue;
             }
             if (catalog_result == AARCH64_CATALOG_VALID_ENCODING &&
                 match.form != NULL && strcmp(match.form->id, identifier) != 0) {
-                printf("%s\t%08X\tFEATURE_FALLBACK:%s\n", identifier,
-                       word, match.form->id);
+                if (result == ARMITO_DECODE_OK &&
+                    operands.status == AARCH64_OPERAND_EXTRACTION_COMPLETE &&
+                    operands.form == match.form)
+                    printf("%s\t%08X\tFEATURE_FALLBACK:%s\n", identifier,
+                           word, match.form->id);
+                else
+                    printf("%s\t%08X\tPROFILE_FALLBACK_REJECT:%s\n",
+                           identifier, word, match.form->id);
                 continue;
             }
             if (catalog_result != AARCH64_CATALOG_VALID_ENCODING ||
@@ -91,9 +110,13 @@ int main(int argc, char **argv)
         instruction.encoding = (uint32_t)word;
 
         memset(&operands, 0, sizeof(operands));
+        if (AARCH64CatalogSetGuestProfile(&profile) !=
+                AARCH64_CATALOG_PROFILE_CONFIGURED)
+            return 1;
         status = ArmitoDecoderDecodeInstructionWithOperands(
             &instruction, &result, &operands
         );
+        AARCH64CatalogClearGuestProfile();
 
         if (status != ARMITO_DECODER_SUCCESS ||
             result != ARMITO_DECODE_OK) {
@@ -112,11 +135,14 @@ int main(int argc, char **argv)
             continue;
         }
         printf("%s\t%08X\tOK\tCOMPLETE", identifier, (uint32_t)word);
-        printf("\tSEC:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%" PRIu64 ":%u:%u",
+        printf("\tSEC:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%u:%" PRIu64 ":%u:%u",
             operands.pointer_auth_key,
             operands.pointer_auth_action,
             operands.pointer_auth_context,
             operands.pointer_auth_address_diversity,
+            operands.pointer_auth_uses_x15,
+            operands.branch_reads_pc,
+            operands.branch_reads_sp,
             operands.memory_tagged,
             operands.memory_tag_granule_bytes,
             operands.memory_tag_block_symbolic,

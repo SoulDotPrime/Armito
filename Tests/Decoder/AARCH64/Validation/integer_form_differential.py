@@ -27,7 +27,7 @@ def field_mask(field):
     return ((1 << field["width"]) - 1) << field["lsb"]
 
 
-def sample_words(pattern, fields):
+def sample_words(pattern, fields, conditions=None):
     value = int(pattern["value"], 16)
     fixed = int(pattern["mask"], 16)
     words = [value]
@@ -47,7 +47,61 @@ def sample_words(pattern, fields):
         seed ^= seed >> 17
         seed ^= (seed << 5) & 0xFFFFFFFF
         words.append(value | (seed & ~fixed))
-    return list(dict.fromkeys(words))
+    words = list(dict.fromkeys(words))
+    requirements = condition_requirements(conditions or (), fields)
+    if requirements:
+        synthesized = [apply_requirements(word, requirements, fields, fixed)
+                       for word in words]
+        synthesized.append(apply_requirements(value, requirements, fields, fixed))
+        words = words + [word for word in dict.fromkeys(synthesized)
+                         if word not in set(words)]
+    return words
+
+
+def condition_requirements(conditions, fields):
+    requirements = {}
+
+    def walk(node):
+        if not isinstance(node, dict):
+            return
+        if node.get("_type") == "AST.BinaryOp":
+            operator = node.get("op")
+            if operator == "&&":
+                walk(node.get("left"))
+                walk(node.get("right"))
+                return
+            if operator == "==":
+                left = node.get("left")
+                right = node.get("right")
+                name = None
+                value = None
+                if (isinstance(left, dict) and
+                        left.get("_type") == "AST.Identifier" and
+                        isinstance(right, dict) and
+                        right.get("_type") == "Values.Value"):
+                    name = left.get("value")
+                    value = right.get("value")
+                if name in fields and isinstance(value, str):
+                    bits = value.strip("'")
+                    if bits and set(bits) <= {"0", "1"}:
+                        number = int(bits, 2)
+                        field = fields[name]
+                        if number < (1 << field["width"]):
+                            requirements[name] = number
+
+    for condition in conditions:
+        walk(condition.get("ast"))
+    return requirements
+
+
+def apply_requirements(word, requirements, fields, fixed):
+    for name, number in requirements.items():
+        field = fields[name]
+        mask = field_mask(field)
+        if mask & fixed:
+            continue
+        word = (word & ~mask) | ((number << field["lsb"]) & mask)
+    return word & 0xFFFFFFFF
 
 
 def probe_rows(path, requests):

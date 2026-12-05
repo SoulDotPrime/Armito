@@ -5,33 +5,96 @@
 #include "Catalog/AARCH64Catalog.h"
 #include "Includes/IR.h"
 
-static AARCH64CatalogGuestProfile AARCH64DecodeProfile;
-static uint8_t AARCH64DecodeProfileReady;
+static AARCH64CatalogGuestProfile AARCH64DefaultDecodeProfile;
+static uint8_t AARCH64DefaultDecodeProfileReady;
 
-static void AARCH64DecodeProfileEnsure(void)
+static void AARCH64DefaultDecodeProfileEnsure(void)
 {
     uint32_t feature;
 
-    if (AARCH64DecodeProfileReady)
+    if (AARCH64DefaultDecodeProfileReady)
         return;
 
     AARCH64CatalogGuestProfileInitialize(
-        &AARCH64DecodeProfile, AARCH64_CATALOG_ABI_AARCH64
+        &AARCH64DefaultDecodeProfile, AARCH64_CATALOG_ABI_AARCH64
     );
 
     for (feature = 0; feature < AARCH64CatalogFeatureCount(); feature++) {
         AARCH64CatalogGuestProfileSetFeature(
-            &AARCH64DecodeProfile,
+            &AARCH64DefaultDecodeProfile,
             AARCH64CatalogFeatureName(feature),
             1u
         );
     }
 
-    AARCH64DecodeProfileReady = 1;
+    AARCH64DefaultDecodeProfileReady = 1;
 }
 
-static uint8_t AARCH64FormIsForwarded(const AARCH64CatalogForm *form)
+static const AARCH64CatalogGuestProfile *AARCH64DecodeProfileCurrent(
+    AARCH64CatalogGuestProfile *active_profile
+)
 {
+    if (AARCH64CatalogGetGuestProfile(active_profile))
+        return active_profile;
+
+    AARCH64DefaultDecodeProfileEnsure();
+    return &AARCH64DefaultDecodeProfile;
+}
+
+static uint8_t AARCH64FormIsForwarded(
+    const AARCH64CatalogForm *form,
+    uint32_t encoding
+)
+{
+    /* M3-0005D6B2: exact scalar RCpc2 forms. */
+    if (form) {
+        switch (encoding & 0xFFE00C00u) {
+        case 0x19400000u:
+        case 0x59400000u:
+        case 0x19C00000u:
+        case 0x19800000u:
+        case 0x59C00000u:
+        case 0x59800000u:
+        case 0x99800000u:
+        case 0x99400000u:
+        case 0xD9400000u:
+        case 0x19000000u:
+        case 0x59000000u:
+        case 0x99000000u:
+        case 0xD9000000u:
+            return 0u;
+        default:
+            break;
+        }
+    }
+
+    /* M3-0005D6A: LDAPR / FEAT_LRCPC. */
+    if (form &&
+        (encoding & 0x3FFFFC00u) == 0x38BFC000u)
+        return 0u;
+
+    /* M3-0005D5A2: baseline LDAR/STLR. */
+    if (form &&
+        ((encoding & 0x3FBFFC00u) == 0x089FFC00u ||
+         (encoding & 0x3FBFFC00u) == 0x089F7C00u))
+        return 0u;
+
+    /* M3-0005D4GR: baseline exclusive memory forms. */
+    if (form &&
+        (((encoding & 0x3FFF7C00u) == 0x085F7C00u) ||
+         ((encoding & 0x3FE07C00u) == 0x08007C00u) ||
+         ((encoding & 0xBFFF0000u) == 0x887F0000u) ||
+         ((encoding & 0xBFE00000u) == 0x88200000u)))
+        return 0u;
+
+    /* M3-0005D3C: validated CASP operand extraction. */
+    if (form &&
+        (encoding & 0xBFA07C00u) == 0x08207C00u &&
+        ((encoding >> 16u) & 1u) == 0u &&
+        (encoding & 1u) == 0u)
+        return 0u;
+
+
     static const char *const forwarded[] = {
         "ldstexclr", "ldstexclp", "ldstexclr_unpriv", "ldstord",
         "comswap", "comswappr", "comswap_unpriv", "comswappr_unpriv",
@@ -52,6 +115,17 @@ static uint8_t AARCH64FormIsForwarded(const AARCH64CatalogForm *form)
 
     if (group == NULL || group->name == NULL)
         return 0;
+
+    /* M3-0005B4: scalar LSE operand decoding only. */
+    if (strcmp(group->name, "comswap") == 0 &&
+        (encoding & 0x3FA07C00u) == 0x08A07C00u)
+        return 0;
+
+    if (strcmp(group->name, "memop") == 0 &&
+        (encoding & 0x3F200C00u) == 0x38200000u &&
+        ((encoding >> 12u) & 15u) <= 8u)
+        return 0;
+
 
     for (index = 0;
          index < sizeof(forwarded) / sizeof(forwarded[0]);
@@ -151,11 +225,13 @@ static ArmitoDecoderStatus AARCH64DecodeLoadStore(
     AARCH64CatalogMatch match;
     AARCH64CatalogResult result;
     AARCH64OperandExtractionStatus extraction;
+    AARCH64CatalogGuestProfile active_profile;
+    const AARCH64CatalogGuestProfile *profile;
 
-    AARCH64DecodeProfileEnsure();
+    profile = AARCH64DecodeProfileCurrent(&active_profile);
 
     result = AARCH64CatalogLookupWithProfile(
-        encoding, &AARCH64DecodeProfile, &match
+        encoding, profile, &match
     );
 
     if (result == AARCH64_CATALOG_RESERVED_PATTERN ||
@@ -176,11 +252,11 @@ static ArmitoDecoderStatus AARCH64DecodeLoadStore(
         !AARCH64FormIsSecurity(match.form))
         return ARMITO_DECODER_UNSUPPORTED_INSTRUCTION;
 
-    if (AARCH64FormIsForwarded(match.form))
+    if (AARCH64FormIsForwarded(match.form, encoding))
         return ARMITO_DECODER_UNSUPPORTED_INSTRUCTION;
 
     extraction = AARCH64OperandsExtractWithProfile(
-        &match, result, encoding, address, &AARCH64DecodeProfile,
+        &match, result, encoding, address, profile,
         instruction->operands
     );
 
@@ -289,11 +365,30 @@ static ArmitoDecoderStatus AARCH64ClassifyPointerAuth(
 ArmitoDecoderStatus AARCH64Classify(uint32_t encoding, AARCH64Opcode *opcode)
 {
     ArmitoDecoderStatus pointer_auth_status;
+    AARCH64CatalogGuestProfile active_profile;
 
     if (opcode == NULL)
         return ARMITO_DECODER_INVALID_ARGUMENT;
 
     *opcode = AARCH64_OPCODE_UNKNOWN;
+
+    if (AARCH64CatalogGetGuestProfile(&active_profile)) {
+        AARCH64CatalogMatch profile_match;
+        AARCH64CatalogResult profile_result = AARCH64CatalogLookupWithProfile(
+            encoding, &active_profile, &profile_match
+        );
+
+        if (profile_result == AARCH64_CATALOG_EXTENSION_UNAVAILABLE) {
+            *opcode = AARCH64_OPCODE_CATALOG_ONLY;
+            return ARMITO_DECODER_UNSUPPORTED_INSTRUCTION;
+        }
+        if (profile_result == AARCH64_CATALOG_VALID_ENCODING &&
+            profile_match.form != NULL &&
+            strcmp(profile_match.form->id, "HINT_HM_hints") == 0) {
+            *opcode = AARCH64_OPCODE_HINT;
+            return ARMITO_DECODER_SUCCESS;
+        }
+    }
 
     pointer_auth_status = AARCH64ClassifyPointerAuth(encoding, opcode);
     if (pointer_auth_status == ARMITO_DECODER_SUCCESS)

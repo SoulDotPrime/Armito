@@ -1393,6 +1393,15 @@ AARCH64CatalogResult AARCH64CatalogSetGuestProfile(
     return AARCH64_CATALOG_PROFILE_CONFIGURED;
 }
 
+uint8_t AARCH64CatalogGetGuestProfile(AARCH64CatalogGuestProfile *profile)
+{
+    if (profile == 0 || !AARCH64CatalogHasGuestProfile)
+        return 0;
+
+    *profile = AARCH64CatalogActiveGuestProfile;
+    return 1;
+}
+
 void AARCH64CatalogClearGuestProfile(void)
 {
     memset(&AARCH64CatalogActiveGuestProfile, 0,

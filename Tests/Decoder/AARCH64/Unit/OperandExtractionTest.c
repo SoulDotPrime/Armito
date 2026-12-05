@@ -812,6 +812,24 @@ static uint8_t TestIntegerRegisterCauses(void)
 
 int main(void)
 {
+    AARCH64CatalogGuestProfile profile;
+    uint32_t feature;
+
+    /* The catalog requires explicit architectural feature predicates. Enable
+       every known feature so recognition/extraction reflects decoder
+       capability, matching the per-form audit profile; feature-gating itself
+       is verified independently. */
+    AARCH64CatalogInitialize();
+    AARCH64CatalogGuestProfileInitialize(&profile, AARCH64_CATALOG_ABI_AARCH64);
+    for (feature = 0; feature < AARCH64CatalogFeatureCount(); feature++)
+        if (AARCH64CatalogGuestProfileSetFeature(&profile,
+                AARCH64CatalogFeatureName(feature), 1u) !=
+                AARCH64_CATALOG_PROFILE_CONFIGURED)
+            return 1;
+    if (AARCH64CatalogSetGuestProfile(&profile) !=
+            AARCH64_CATALOG_PROFILE_CONFIGURED)
+        return 1;
+
     uint8_t add_ok = TestAddImmediateAndSpecialRegisters();
     uint8_t logical_ok = TestLogicalImmediate();
     uint8_t branch_ok = TestPcRelativeBranch();

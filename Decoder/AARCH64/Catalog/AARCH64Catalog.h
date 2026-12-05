@@ -271,6 +271,7 @@ AARCH64CatalogResult AARCH64CatalogValidatePattern(
 AARCH64CatalogResult AARCH64CatalogSetGuestProfile(
     const AARCH64CatalogGuestProfile *profile
 );
+uint8_t AARCH64CatalogGetGuestProfile(AARCH64CatalogGuestProfile *profile);
 void AARCH64CatalogClearGuestProfile(void);
 void AARCH64CatalogGuestProfileInitialize(
     AARCH64CatalogGuestProfile *profile,

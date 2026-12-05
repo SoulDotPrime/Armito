@@ -13,6 +13,21 @@
     Architecture/AARCH64/AARCH64CPUState.c
     Architecture/AARCH64/AARCH64PointerAuth.c
     Architecture/AARCH64/AARCH64SysReg.c
+    Architecture/AARCH64/AppleSysReg.c
+    Architecture/AARCH64/AppleCPUState.c
+    Architecture/AARCH64/AppleAtomic.c
+    Architecture/AARCH64/AppleExclusive.c
+    Architecture/AARCH64/AppleExclusiveCatalog.c
+    Architecture/AARCH64/AppleAtomicCatalog.c
+    Architecture/AARCH64/AppleFastIPI.c
+    Architecture/AARCH64/AppleSMP.c
+    Architecture/AARCH64/AppleAIC.c
+    Architecture/AARCH64/AppleMMU.c
+    Architecture/AARCH64/AppleMemoryBus.c
+
+    # Apple M3 / T8122 platform profile
+    Platform/T8122/T8122.c
+    Compatibility/CPU/T8122.c
     Formats/MachO/AARCH64MachO.c
 
     # Core (fechado: Tests/CoreTest.c 74/0)
@@ -29,6 +44,7 @@
     Core/CoreScheduler.c
     Core/CoreIPC.c
     Core/CoreMemory.c
+    Core/MemoryBus.c
     Core/CoreShutdown.c
 
     # Universal IR (fechada: Tests/IRTest.c 172/0)

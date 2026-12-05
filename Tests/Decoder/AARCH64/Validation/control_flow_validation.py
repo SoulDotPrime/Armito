@@ -13,7 +13,7 @@ import llvm_toolchain
 
 CATALOG = "Decoder/AARCH64/Catalog/AARCH64InstructionCatalog.json"
 REPORT = "Tests/Decoder/AARCH64/Results/control_flow_validation.csv"
-REPORT_SHA256 = "edddbdeab51b3491df3189d94445dbd19254a8e8e9443765adf0a1a61db4a4ff"
+REPORT_SHA256 = "1ffd8b9babf78a579d07fbc3fcac6faad78b38ea448284ef4f2e0179c8b2bcc4"
 PC = 0x1000000000004000
 MASK64 = (1 << 64) - 1
 CONVENTIONAL = frozenset(("branch_imm", "condbranch", "compbranch",
@@ -275,7 +275,7 @@ def main(probe):
                 raise RuntimeError(f"LLVM displacement mismatch {fid}: {text} {expected}")
         reference[(fid, word)] = "llvm-verified"
     output = io.StringIO(newline="")
-    writer = csv.writer(output)
+    writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("class", "form", "operation", "group", "feature",
                      "variant", "encoding", "result", "target", "offset",
                      "kind", "link", "fallthrough", "nzcv", "lr", "width",

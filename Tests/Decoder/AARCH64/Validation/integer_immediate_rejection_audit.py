@@ -59,7 +59,7 @@ def fields_for(form, word):
 
 def verify_report(path, rows):
     stream = io.StringIO(newline="")
-    writer = csv.writer(stream)
+    writer = csv.writer(stream, lineterminator="\n")
     writer.writerow(("form", "operation", "group", "encoding", "fields",
                      "architectural_reason", "probe", "llvm", "category"))
     writer.writerows(rows)

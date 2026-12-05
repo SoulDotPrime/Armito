@@ -12,7 +12,7 @@ import control_flow_validation as branch
 import llvm_toolchain
 
 REPORT = "Tests/Decoder/AARCH64/Results/authenticated_control_flow_validation.csv"
-REPORT_SHA256 = "acebf7ec98c12d14000310c15cc65ef86dd5ba4b2dfed38b3e9541f07ca6e982"
+REPORT_SHA256 = "700dfb83070143c9f9cd7a840a005cd7156876a91de65b0cf7f1d47ac2a78d5d"
 FEATURES = "+pauth,+pauth-lr,+tme,+el3"
 PC = branch.PC
 SEEDS = {
@@ -218,7 +218,7 @@ def main(probe):
             "<invalid>"] * len(el3_cases):
         raise RuntimeError("EL3-dependent reference encodings not gated")
     output = io.StringIO(newline="")
-    writer = csv.writer(output)
+    writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("class", "form", "operation", "group", "feature",
                      "variant", "word", "result", "flow", "key", "action",
                      "context", "target_register", "modifier_register",

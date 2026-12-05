@@ -589,11 +589,154 @@ GCC DEBUG/RELEASE EXIT 0. Sem MMU/TLB, execução semântica ou acessos reais;
 
 Seeds de 22 formas-alvo COMPLETE: exceções, cargas autenticadas, operações
 MTE de tag arithmetic, PACGA, ERET/DRPS. `security_validation.py/.csv` está
-no gate `make test`: 397 casos (22 seeds, 363 mutações de bits fixos e 12
-rejeições por feature), 22 comparações LLVM MC; SHA-256
-`d52277ecfe29270e7c50df55571068041e637c362624a0182d9872993f1af947`.
-Chaves DA/DB/GA usam o enum de operandos; o metadata existente de exceções
-não é sobrescrito pela síntese de operandos. BTI C/J/JC produzem OK/COMPLETE;
-GCSSTR/GCSSTTR seguem forwarded/UNSUPPORTED para 3.6; `ldsttags` permanece
-COMPLETE. EDK2 DEBUG/RELEASE passaram usando `Armito/Armito.dsc`; pendente
-3.4.R E–I.
+no gate `make test`: 594 casos (196 positivos, mutações de bits fixos,
+rejeições por feature, registradores/immediatos, repetições), 197 comparações
+LLVM MC; SHA-256 security_validation.csv
+`28292a1882fa360cbab07c3744fa8f6db240825bf52dc66d09190d256d1b334c`.
+Inventário `security_inventory.csv` 108 formas + 8 aliases: 103 COMPLETE
+(97 preservadas + 6 finais BLRAAZ/BLRABZ/BRAAZ/BRABZ/RETAA/RETAB),
+0 MISSING, 0 PARTIAL, 9 DEFERRED (GCS/gcs-memory + aliases GCS para 3.6),
+4 NOT_APPLICABLE (gcs-hint + related-extension); SHA-256
+`3582828fac4cecb60c6d73f4fb64ff7d54d1bffc2b9d7f6b779ac8c119745147`.
+Causa raiz das seis falhas: gerador de witnesses `sample_words` não sintetizava
+bits fixos exigidos por condições por-forma (`op`, `A`, `M`, `Z`, `Rm==11111`,
+`Rn==11111`), caindo no valor cru do padrão compartilhado e selecionando
+BR/BLR/RET; seleção de formas, catálogo, extrator runtime e gating FEAT_PAuth
+já estavam corretos. Correção genérica `condition_requirements` +
+`apply_requirements` derivada da AST das condições (sem exceção por mnemonic,
+sem hardcode); testes negativos de FEAT_PAuth preservados; registradores e
+modificadores implícitos validados (`Rn`=Xn; `Rm=11111` fixo sem modificador,
+usa zero, nas formas *Z; RETAA/B `Rn=11111`,`Rm=11111`,`Z=0`,`A=1`,`op=10`,
+`M=0/1`, alvo LR=X30, contexto SP) e chaves de autenticação (`pointer_auth_key`
+IA vs IB: BRAAZ/BLRAAZ/RETAA=1, BRABZ/BLRABZ/RETAB=2; ação BR=4/BLR=5/RETA=6;
+contexto ZERO vs SP; `op`/`A`/`M` seletores de chave no encoding).
+Validação diferencial LLVM MC das seis formas; `authenticated_control_flow_
+validation` LF + SHA-256 `700dfb83070143c9f9cd7a840a005cd7156876a91de65b0cf
+7f1d47ac2a78d5d`. Chaves DA/DB/GA usam o enum de operandos; o metadata
+existente de exceções não é sobrescrito pela síntese de operandos. BTI C/J/JC
+produzem OK/COMPLETE; GCSSTR/GCSSTTR seguem forwarded/UNSUPPORTED para 3.6;
+`ldsttags` permanece COMPLETE. Testes host + catalog-test EXIT 0; EDK2
+DEBUG/RELEASE passaram usando `Armito/Armito.dsc`; pendente 3.4.R E–I.
+
+# Fase 3.5.V — Apple M2 Architectural Coverage Verification
+
+COMPLETE. Verification-only; nenhuma semântica de runtime alterada; sem 3.5.3/
+3.6; sem commit/push. `Docs/APPLE_M2_COVERAGE.md`; gate
+`make apple-m2-coverage-test`. Reuso de `sample_words`+`condition_requirements`
++`apply_requirements`, `aarch64securityprobe`, LLVM MC 21.1.8 `-mcpu=apple-m2`
+(+all referência; 18.1.3/18.1.8 qualificados), catálogo AARCHMRS pinned.
+**Nenhuma medição em hardware M2**; nada SUPPORTED_CONFIRMED; sem evidência
+proprietária fabricada.
+
+Catálogo re-derivado: 4296 forms, 2095 op IDs (2262 defs, 167 alias-ops),
+3099 padrões, 288 aliases (separados), 599 condições, 99 features, 177
+overlaps, 0 ties. 3.5.2 re-checado: 103/0/0/9/4. Apple M2 T8112 Avalanche+
+Blizzard, AArch64, ARM64e (AARCH64_CATALOG_ABI_APPLE_ARM64E, chaves
+IA/IB/DA/DB); ARM64e não é arquitetura separada.
+
+Applicability (indep. de decoding): SUPPORTED_CONFIRMED=0,
+SUPPORTED_INFERRED=1435, UNSUPPORTED_CONFIRMED=0, UNSUPPORTED_INFERRED=2373,
+UNKNOWN=487, NOT_APPLICABLE=1. Decoding (Armito COMPLETE via
+aarch64securityprobe): COMPLETE=626, PARTIAL=4, RECOGNIZED_ONLY=0, MISSING=0,
+UNVERIFIED=3665, DEFERRED=0, NOT_APPLICABLE=1. Decoding ≠ execução (não
+medida); reconhecimento ≠ COMPLETE. Confirmado n/a (den=0); inferred
+reconhecimento 27.3868% (393/1435), complete 27.108% (389/1435), operação
+18.9684% (114/601); intervalo [0,27.108]; `apple_m2_coverage_check` recalcula.
+Maiores gaps: SVE/SVE2 (1303)+SME (833) não COMPLETE (SVE/SME não-M2 mas no
+denom. total); FP/SIMD parcial; MTE/GCS; memop/comswap priv; UNKNOWN=487.
+Pré-existentes `make test`: `aarch64operandstest` (PAC=0/catalog=0/unreached=8),
+`memory_operand_validation`, `integer_immediate_rejection_audit` — não
+invalidam medida 3.5.V, não silenciados, sem reparo 3.5.V; pendente 3.4.R
+E–I. 100% M2 indefensável (sem hardware, UNKNOWN, proprietário, execução).
+
+Artefatos SHA-256: inventory 9a5a1e72…, operation 175377d8…, feature
+2ddedb86…, proprietary db1602dd…, coverage a07ff523…, evidence 9e041895…
+(`apple_m2_*`). Proprietário separado; denom. não-CPU excluído.
+
+# Fase 3.5.V.R — Universal Decoder Coverage Reconciliation and Verification Integrity
+
+COMPLETE. `Docs/APPLE_M2_COVERAGE_RECONCILIATION.md`; `make apple-m2-coverage-
+reconciliation-test`. **full `make test` EXIT 0** (+ `operand-extraction-test`
++ `aarch64operandstest` PAC=1/catalog=1 + `memory_operand_validation` +
+`integer_immediate_rejection_audit` + `system_validation` + `security_
+validation` + ...); host + `catalog-test`; EDK2 X64 GCC `Armito.dsc` DEBUG +
+RELEASE EXIT 0. Verification-only; runtime corrigido só defeitos demonstrados;
+sem nova família; sem 3.5.3/3.6; sem commit/push.
+
+**Causa-raiz / correções:** 3.5.V 27.108% = SUBESTIMADO. (1) `aarch64operandstest`
+`PAC=0`/`catalog=0`: profile-less `AARCH64CatalogLookup`→`PATTERN_MATCHED_
+UNVALIDATED`→`AARCH64OperandsExtractWithProfile` INVALID p/ sistema/segurança;
+`aarch64operandstest` agora habilita perfil todas-features. (2) pre-existente
+`AARCH64Operands.c` `saw_raw`/`saw_partial` removendo `!AARCH64OperandsFormIs-
+SystemOrSecurity`; restaurado (`AXFLAG`/`PACIA`; `system_validation`).
+(3) `memory_operand_validation`/`specialized_memory_validation`/`control_flow_
+comprehensive` `PINNED`+`integer_register_baseline` drift; reconciliado.
+(4) `integer_immediate_rejection_audit`/`integer_condition_audit`/`integer_alias_
+predicates`/`integer_alias_coverage`/`integer_implicit_operands`/`integer_
+invalid_encodings`/`integer_comprehensive_validation`/`control_flow_validation`/
+`control_flow_comprehensive`/`bitmask_exhaustive` LF/CRLF + hashes; `csv.writer`
+`lineterminator="\n"`, byte-for-byte mantido, re-pinned. (5) `security_
+validation` `INVENTORY_SHA256` re-pinned (`AARCH64Operands` saw_raw);
+**3.5.2 103/0/0/9/4 + sha `bffe2917…` preservado**; `authenticated_*` LF
+`700dfb83…`. `aarch64operandstest` `unreached=8` reportado (BLR/UDF +
+C-síntese sem condições; não silenciado; `form_audit_ok`; `make test` EXIT 0).
+**Sondas:** `aarch64securityprobe` estrito (`result==OK`+`match.form->id`+
+`operands.form`+COMPLETE) NÃO universal; `aarch64operandstest` C usa `AARCH64-
+OperandsExtractWithProfile`+aceita UNVALIDATED/EXT (1313 vs 648 estrito);
+família-apropriadas; preservadas; camada reconciliação (não runtime).
+`sample_words`+`condition_requirements`+`apply_requirements` reuso; AST;
+fixed bits.
+
+**Data Processing 37/195 → 195/195**: não gap; `aarch64operandstest` inteiro
+195/195,112 ops,0 unreached; sonda/agregação errônea.
+
+**Números 3.5.V→3.5.V.R:** universal `aarch64operandstest` complete=1313;
+estrito 626→**648**; apple_m2 inferred 389→**408**; reconhecido
+27.3868→**28.7108%**; complete 27.108→**28.4321%**; operação
+18.9684→**21.9634%** (114→132/601); +19 recuperado/novo; defeitos corrigidos=4;
+`[0,27.108]` removido (`conditional_bounds_pct`, não IC); restante
+PARTIAL=4/RECOGNIZED_ONLY=0/UNVERIFIED=3643/MISSING=0/UNKNOWN=~487;
+UNVERIFIED≠unsupported. Denominadores separados; SVE1303/SME833 universais
+não-M2; `apple_m2_proprietary`. Apple M2 total não 100% (sem hardware).
+
+**Artefatos SHA-256:** `apple_m2_coverage_reconciliation.csv`,
+`apple_m2_coverage_discrepancies.csv`, `apple_m2_coverage_transitions.csv`,
+`apple_m2_validation_evidence_inventory.csv`, `apple_m2_reconciliation_summary.
+json`, `apple_m2_coverage_v35v_baseline.json`, + `apple_m2_*` 3.5.V atualizados;
+`apple_m2_coverage_reconciliation.py`/`_check.py`. Pendente 3.4.R E–I.
+
+# Fase 3.5.3 — System, Privilege & Security Integration and Architectural Closure
+
+COMPLETE. Consolida 3.5.1/3.5.2/3.5.V/3.5.V.R. `Docs/PHASE_35_CLOSURE.md`;
+`make phase-35-integration-test`. **full `make test` EXIT 0**; `aarch64operand-
+stest`, `operand-extraction-test`, `apple-m2-coverage-test`, `apple-m2-coverage-
+reconciliation-test`, `system_validation`, `security_validation`, `authenticated_
+control_flow_validation`, `catalog-test`, host; **EDK2 X64 GCC `Armito.dsc`
+DEBUG + RELEASE EXIT 0**. Verification-only; nenhuma execução/MMU/PAC/JIT/AOT;
+sem 3.6; sem commit/push; baselines re-derivadas, nada hardcoded.
+
+Catálogo 4296/2095/3099/288/599/99/177/0; **3.5.2 103/0/0/9/4**; integer
+195/195/112. Sistema (9 grupos) + `AARCH64SysReg*` op0/op1/CRn/CRm/op2/Rt
+read/write + impl-defined unknown + `AARCH64SysRegResolve`; MRS/MSR; exceção
+SVC/HVC/SMC/BRK/HLT/DCPS/UDF/ERET/ERETAA/B; hints/sync; cache/TLB/AT/SYS;
+**PAuth + ARM64e** (`AARCH64_CATALOG_ABI_APPLE_ARM64E`,`AARCH64PointerAuth-
+SelectAppleABIKey`, Mach-O; não ISA separada; separa M2); **MTE/BTI** separado
+M2; features `VALID/UNVALIDATED/FEATURE_UNAVAILABLE/fallback/reserved`; PAC=0/
+catalog=0 não reintroduzidos. **Contrato decoder→Universal IR** metadata, sem
+3.6 opcode, sem leakage, determinístico; não execução.
+
+**`unreached=8`** resolvido/tecnicamente justificado (condition-aware `sample_
+words`+`condition_requirements`+`apply_requirements`; 6 3.5.2 + BLR + UDF;
+BLR estrito PARTIAL vs C-COMPLETE 3.5.V.R; UDF reservado; não silenciado;
+`form_audit_ok`); `phase_35_unreached_resolution.csv`; sem MISSING in-scope;
+PARTIAL documentado. **Apple M2** 648 estrito/1313 C; 1435; 408/412; 132/601;
+28.4321/28.7108/21.9634; vs 3.5.V.R; sem hardware; SVE/SME não-M2; `apple_m2_*`.
+3.5.2 pendente… pendente **3.4.R E–I** preservado.
+
+**Artefatos SHA-256:** `system_security_integration_validation.*`,
+`phase_35_architectural_inventory.csv`, `phase_35_metadata_contract.csv`,
+`phase_35_unreached_resolution.csv`, `phase_35_closure_summary.json`,
+`phase_35_integration_check.py`, `apple_m2_*`. **Fase 3.5 FECHADA**; próximo
+**3.6** não iniciado. **Antes de execução-semântica:** 3.6 (execução, MMU/TLB,
+PAC crypto, exception delivery, deferrals GCS/atomics/MOPS, backlog, research
+proprietário); não declarado execution-ready.
