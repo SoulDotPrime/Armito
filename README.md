@@ -1,57 +1,63 @@
+# Armito — A Brazilian Engineering Initiative 🇧🇷
+
+Armito is an independent Brazilian research and engineering initiative founded by SoulDotPrime, focused on cross-architecture translation, firmware interoperability, and host-adaptive execution infrastructure. Originating in Brazil, the project welcomes international collaboration.
+
+## Documentation Navigator
+
+Start with **MASTER** and **STATUS** for the current baseline. Historical records are retained for traceability and do not override current development status.
+
+### Project overview & development
+
+| Document | Purpose |
+|---|---|
+| [README](Docs/README.md) | Documentation entry point |
+| [WHATISIT](Docs/WHATISIT.md) | Project definition, purpose and vision |
+| [MASTER](Docs/MASTER.md) | Authoritative current development direction |
+| [STATUS](Docs/STATUS.md) | Implementation, integration and validation status |
+| [ROADMAP](Docs/ROADMAP.md) | Long-term universal architecture roadmap |
+| [M3ROADMAP](Docs/M3ROADMAP.md) | Apple M3 development milestones |
+
+### Architecture & execution
+
+| Document | Purpose |
+|---|---|
+| [ARCH](Docs/ARCH.md) | Overall architecture and component relationships |
+| [CORE](Docs/CORE.md) | Core lifecycle, orchestration and contracts |
+| [DECODER](Docs/DECODER.md) | AArch64 instruction decoding and validation |
+| [IR](Docs/IR.md) | Universal intermediate representation |
+| [CPUToCPU](Docs/CPUToCPU.md) | CPU translation and execution subsystem |
+| [COMPATIBILITY](Docs/COMPATIBILITY.md) | Architecture and execution compatibility boundaries |
+| [DECISIONS](Docs/DECISIONS.md) | Recorded architectural decisions |
+| [FAILS](Docs/FAILS.md) | Failure model, known limitations and diagnostics |
+
+### Firmware & adaptive infrastructure
+
+| Document | Purpose |
+|---|---|
+| [BOOT-EFI](Docs/BOOT-EFI.md) | EFI bootstrap and execution environment |
+| [GUESTSpecHOST](Docs/GUESTSpecHOST.md) | Guest and host specifications and adaptive planning |
+| [FIRMFixIMP](Docs/FIRMFixIMP.md) | Firmware management and adaptation |
+| [ARMITO-INFRASTRUCTURE](Docs/ARMITO-INFRASTRUCTURE.md) | Persistent infrastructure and APFS storage design |
+
+### Apple Silicon integration
+
+| Document | Purpose |
+|---|---|
+| [T8122-INTEGRATION](Docs/T8122-INTEGRATION.md) | Apple M3 / T8122 integration |
+| [APPLE_SYSREG](Docs/APPLE_SYSREG.md) | Apple-specific system register infrastructure |
+
+### Historical engineering records
+
+| Document | Purpose |
+|---|---|
+| [APPLE_M2_COVERAGE](Docs/APPLE_M2_COVERAGE.md) | Historical Apple M2 architectural coverage |
+| [APPLE_M2_COVERAGE_RECONCILIATION](Docs/APPLE_M2_COVERAGE_RECONCILIATION.md) | Reconciliation of historical M2 coverage |
+| [CORE-CLOSURE](Docs/CORE-CLOSURE.md) | Core closure engineering record |
+| [PHASE_35_CLOSURE](Docs/PHASE_35_CLOSURE.md) | Phase 35 closure engineering record |
+
+---
+
 <!-- ARMITO-CONSOLIDATION-BEGIN -->
-
-# Armito v0.1.0-alpha
-
-**Baseline:** Armito v0.1.0-alpha
-**Release identity:** Architectural Foundation
-**Primary guest:** Apple M3 / T8122
-**Compatibility baseline:** Apple M2 / T8112
-**Guest ABI:** AArch64 / ARM64e
-**Initial host:** x86-64
-**Primary compiler:** GCC
-**Development policy:** macOS-first
-**Current priority:** C2 — Reference Semantic Execution
-
-Armito is a modular, firmware-oriented, host-adaptive architecture translation and execution infrastructure.
-
-The current release establishes the integrated architectural foundation for future Apple Silicon macOS execution on non-Apple hardware.
-
-macOS execution is not yet supported.
-
-| Stage | Objective | Status |
-|---|---|---|
-| B2.5 | EFI architectural infrastructure | Complete within current scope |
-| B3 | Universal IR infrastructure | Complete within current scope |
-| C1 | CPUToCPU foundation | Complete |
-| C2 | Reference semantic execution | Next |
-| C3 | TRANSMacHOST x86-64 backend | Pending |
-| C4 | Block translation and execution | Pending |
-| C5 | TRANSMacHOST JIT | Pending |
-| C6 | TRANSMacHOST AOT and persistent cache | Pending |
-| C7 | Adaptive optimization | Pending |
-| C8 | Multicore execution | Pending |
-
-The existing M3 architectural roadmap remains authoritative.
-These integration stages do not replace its architectural
-requirements or macOS functional closure criteria.
-
-## Current documentation
-
-- [Implementation status](Docs/STATUS.md)
-- [Master architecture](Docs/MASTER.md)
-- [Apple M3 roadmap](Docs/M3ROADMAP.md)
-- [CPUToCPU](Docs/CPUToCPU.md)
-- [TRANSMacHOST](Docs/TRANSMacHOST.md)
-- [Universal IR](Docs/IR.md)
-- [EFI architecture](Docs/BOOT-EFI.md)
-- [GUESTSpecHOST](Docs/GUESTSpecHOST.md)
-- [FIRMFixIMP](Docs/FIRMFixIMP.md)
-- [Armito Infrastructure](Docs/ARMITO-INFRASTRUCTURE.md)
-
-<!-- ARMITO-CONSOLIDATION-END -->
-
-<details>
-<summary>Previous consolidation baseline</summary>
 
 ## Current Development Direction
 
@@ -84,14 +90,13 @@ Current technical references:
 Universal architecture support remains a long-term objective.
 The immediate development path is macOS-first.
 
-</details>
-
+<!-- ARMITO-CONSOLIDATION-END -->
 
 ---
 
 > Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
 
-# Armito
+## Armito — Historical Overview
 
 Armito is a modular project for translating and preparing operations across processor architectures. Its current foundations include an AArch64 decoder, a universal intermediate representation, CPU state models, and a Core lifecycle that coordinates modules.
 
