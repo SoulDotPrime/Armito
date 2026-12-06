@@ -1,0 +1,48 @@
+#ifndef ARMITO_GUEST_SPEC_GENERATED_H
+#define ARMITO_GUEST_SPEC_GENERATED_H
+
+/* Generated from verified local firmware inventory. */
+#define GUEST_MACOS_VERSION "26.5.1"
+#define GUEST_MACOS_BUILD "25F80"
+#define GUEST_DEVICE_CLASS "j615ap"
+#define GUEST_SOC_NAME "T8122"
+#define GUEST_SOC_ID 0x8122u
+#define GUEST_IDENTITY_COUNT 3u
+#define GUEST_FIRMWARE_COUNT 60u
+#define GUEST_FIRMWARE_BYTES 1754680524ULL
+
+#define GUEST_LLB_PATH "Firmware/all_flash/LLB.j615.RELEASE.im4p"
+#define GUEST_LLB_BYTES 1106342ULL
+#define GUEST_LLB_SHA256 "441ccc1814461ef92bc2faa65a797b1d34d884f63c9ecbb574ba7da870fe5ec4"
+#define GUEST_IBOOT_PATH "Firmware/all_flash/iBoot.j615.RELEASE.im4p"
+#define GUEST_IBOOT_BYTES 934056ULL
+#define GUEST_IBOOT_SHA256 "fbdd9e4c9fb5b95ff4023bce2b202c9d1aab15c5c9a5f4f5f35c3d1ad607a978"
+#define GUEST_DEVICETREE_PATH "Firmware/all_flash/DeviceTree.j615ap.im4p"
+#define GUEST_DEVICETREE_BYTES 49841ULL
+#define GUEST_DEVICETREE_SHA256 "dc27ac18b15201af3da3493d2e7f1be07b7df7ce2d22e8dd662ebd980adc087b"
+#define GUEST_SPTM_PATH "Firmware/sptm.t8122.release.im4p"
+#define GUEST_SPTM_BYTES 183457ULL
+#define GUEST_SPTM_SHA256 "69f094225876ad57b836f9fce84aafa57de828e6e8313e6e621900432e76b24c"
+#define GUEST_TXM_PATH "Firmware/txm.macosx.release.im4p"
+#define GUEST_TXM_BYTES 168670ULL
+#define GUEST_TXM_SHA256 "6d26ef9195becf28c6a0eed7ee35cf214de45807e5fefcb5ad0c1ab441d0995b"
+#define GUEST_KERNEL_PATH "kernelcache.release.mac15g"
+#define GUEST_KERNEL_BYTES 31556820ULL
+#define GUEST_KERNEL_SHA256 "c54ff95f793f4979ef345dcd09b7df9be7f355b9533600564e98366f55b4f6d3"
+#define GUEST_AGX_PATH "Firmware/agx/armfw_g15g.im4p"
+#define GUEST_AGX_BYTES 4921497ULL
+#define GUEST_AGX_SHA256 "a2ab18f721edb7515d2c6f6f5cddab2e331a5953c8131f4c2bf558ce16854253"
+#define GUEST_ANE_PATH "Firmware/ane/h15_ane_fw_themis_j51y.im4p"
+#define GUEST_ANE_BYTES 1589273ULL
+#define GUEST_ANE_SHA256 "7abf1af0cbe28740158c5983810bc012894b1a064cafbe6a60449d70b2c2f244"
+#define GUEST_ANS_PATH "Firmware/ansf.t8122.release.im4p"
+#define GUEST_ANS_BYTES 1100915ULL
+#define GUEST_ANS_SHA256 "40350b8a8ba8df1a0c2f9bebab4e2e21b90e0a2a3c2386ac4e8780eb026e9ac8"
+#define GUEST_DCP_PATH "Firmware/dcp/t8122dcp.im4p"
+#define GUEST_DCP_BYTES 3722074ULL
+#define GUEST_DCP_SHA256 "5ec02c458e68a8942cd1624988e790072d2ea29bc6906d6e5452e2aa50f3ac30"
+#define GUEST_SEP_PATH "Firmware/all_flash/sep-firmware.j615.RELEASE.im4p"
+#define GUEST_SEP_BYTES 5686012ULL
+#define GUEST_SEP_SHA256 "630ad9ed5635140674a0a3b45be93bccabae11078988f504904de29b2687b57c"
+
+#endif

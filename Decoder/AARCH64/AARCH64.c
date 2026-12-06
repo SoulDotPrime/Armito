@@ -1,4 +1,5 @@
 #include "Includes/AARCH64.h"
+#include "Architecture/AARCH64/Includes/AppleProprietaryISA.h"
 
 #include <string.h>
 
@@ -372,6 +373,20 @@ ArmitoDecoderStatus AARCH64Classify(uint32_t encoding, AARCH64Opcode *opcode)
 
     *opcode = AARCH64_OPCODE_UNKNOWN;
 
+    if ((encoding & UINT32_C(0xFFFF0000))
+        == UINT32_C(0x00200000)) {
+
+        AppleISADecoded apple =
+            AppleProprietaryISADecode(encoding);
+
+        if (apple.status != APPLE_ISA_NOT_MATCHED) {
+            *opcode = AARCH64_OPCODE_APPLE_PROPRIETARY;
+
+            return ARMITO_DECODER_UNSUPPORTED_INSTRUCTION;
+        }
+    }
+
+
     if (AARCH64CatalogGetGuestProfile(&active_profile)) {
         AARCH64CatalogMatch profile_match;
         AARCH64CatalogResult profile_result = AARCH64CatalogLookupWithProfile(
@@ -537,6 +552,20 @@ ArmitoDecoderStatus AARCH64ClassifyMnemonic(uint32_t encoding, const char **mnem
         return ARMITO_DECODER_INVALID_ARGUMENT;
 
     *mnemonic = NULL;
+
+    if ((encoding & UINT32_C(0xFFFF0000))
+        == UINT32_C(0x00200000)) {
+
+        AppleISADecoded apple =
+            AppleProprietaryISADecode(encoding);
+
+        if (apple.status != APPLE_ISA_NOT_MATCHED) {
+            *mnemonic = AppleProprietaryISAName(&apple);
+
+            return ARMITO_DECODER_UNSUPPORTED_INSTRUCTION;
+        }
+    }
+
     status = AARCH64Classify(encoding, &opcode);
     if (status != ARMITO_DECODER_SUCCESS)
         return status;
@@ -566,6 +595,22 @@ ArmitoDecoderStatus AARCH64DecodeWithAddress(
         return ARMITO_DECODER_INVALID_ARGUMENT;
 
     status = AARCH64Classify(encoding, &opcode);
+
+    if (opcode == AARCH64_OPCODE_APPLE_PROPRIETARY) {
+        AARCH64OperandSet *operands = instruction->operands;
+
+        memset(instruction, 0, sizeof(*instruction));
+
+        instruction->operands = operands;
+        instruction->opcode = opcode;
+        instruction->encoding = encoding;
+
+        if (operands != NULL)
+            memset(operands, 0, sizeof(*operands));
+
+        return ARMITO_DECODER_UNSUPPORTED_INSTRUCTION;
+    }
+
     if (status != ARMITO_DECODER_SUCCESS) {
         if (opcode == AARCH64_OPCODE_CATALOG_ONLY)
             return AARCH64DecodeLoadStore(encoding, address, instruction);
@@ -1156,6 +1201,15 @@ ArmitoDecoderStatus AARCH64ToIR(
     uint32_t *operations_emitted
 )
 {
+    if (instruction != NULL &&
+        instruction->opcode == AARCH64_OPCODE_APPLE_PROPRIETARY) {
+
+        if (operations_emitted != NULL)
+            *operations_emitted = 0;
+
+        return ARMITO_DECODER_UNSUPPORTED_INSTRUCTION;
+    }
+
     ArmitoIROperationID operation_id = 0;
     ArmitoIRValueID input = ARMITO_IR_VALUE_INVALID;
     ArmitoIRValueID target = ARMITO_IR_VALUE_INVALID;

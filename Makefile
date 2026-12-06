@@ -33,7 +33,7 @@ DECODER_SRC := \
     Decoder/DecoderStats.c \
     Decoder/AARCH64/Catalog/AARCH64Catalog.c \
     Decoder/AARCH64/Operands/AARCH64Operands.c \
-    Decoder/AARCH64/AARCH64.c
+    Decoder/AARCH64/AARCH64.c Architecture/AARCH64/AppleAMXDecode.c Architecture/AARCH64/AppleProprietaryISA.c
 
 AARCH64_CPU_STATE_SRC := Architecture/AARCH64/AARCH64CPUState.c
 AARCH64_ARM64E_SRC := \
@@ -527,3 +527,66 @@ apple-cpu-ordered-exclusive-test:
 	mkdir -p $(HOST_BUILD_DIR)
 	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Tests/Architecture/AARCH64/AppleCPUOrderedExclusiveHostTest.c -o $(HOST_BUILD_DIR)/apple-cpu-ordered-exclusive-test
 	$(HOST_BUILD_DIR)/apple-cpu-ordered-exclusive-test
+
+.PHONY: apple-dmb-execution-test
+apple-dmb-execution-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Tests/Architecture/AARCH64/AppleDMBExecutionHostTest.c -o $(HOST_BUILD_DIR)/apple-dmb-execution-test
+	$(HOST_BUILD_DIR)/apple-dmb-execution-test
+
+.PHONY: apple-dmb-memory-bus-test
+apple-dmb-memory-bus-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Tests/Architecture/AARCH64/AppleDMBMemoryBusHostTest.c -o $(HOST_BUILD_DIR)/apple-dmb-memory-bus-test
+	$(HOST_BUILD_DIR)/apple-dmb-memory-bus-test
+
+.PHONY: apple-aic-concurrent-test
+apple-aic-concurrent-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -pthread Core/MemoryBus.c Architecture/AARCH64/AARCH64CPUState.c Architecture/AARCH64/AARCH64SysReg.c Architecture/AARCH64/AppleSysReg.c Architecture/AARCH64/AppleCPUState.c Architecture/AARCH64/AppleFastIPI.c Architecture/AARCH64/AppleSMP.c Architecture/AARCH64/AppleAIC.c Architecture/AARCH64/AppleMMU.c Architecture/AARCH64/AppleMemoryBus.c Tests/Architecture/AARCH64/AppleAICConcurrentHostTest.c -o $(HOST_BUILD_DIR)/apple-aic-concurrent-test
+	$(HOST_BUILD_DIR)/apple-aic-concurrent-test
+
+.PHONY: apple-dsb-execution-test
+apple-dsb-execution-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Tests/Architecture/AARCH64/AppleDSBExecutionHostTest.c -o $(HOST_BUILD_DIR)/apple-dsb-execution-test
+	$(HOST_BUILD_DIR)/apple-dsb-execution-test
+
+.PHONY: apple-dsb-memory-bus-test
+apple-dsb-memory-bus-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Core/MemoryBus.c Tests/Architecture/AARCH64/AppleDSBMemoryBusHostTest.c -o $(HOST_BUILD_DIR)/apple-dsb-memory-bus-test
+	$(HOST_BUILD_DIR)/apple-dsb-memory-bus-test
+
+.PHONY: apple-isb-execution-test
+apple-isb-execution-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) Tests/Architecture/AARCH64/AppleISBExecutionHostTest.c -o $(HOST_BUILD_DIR)/apple-isb-execution-test
+	$(HOST_BUILD_DIR)/apple-isb-execution-test
+
+.PHONY: apple-memory-litmus-test
+apple-memory-litmus-test:
+	mkdir -p $(HOST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -pthread Core/MemoryBus.c Tests/Architecture/AARCH64/AppleMemoryLitmusHostTest.c -o $(HOST_BUILD_DIR)/apple-memory-litmus-test
+	$(HOST_BUILD_DIR)/apple-memory-litmus-test
+
+
+# Apple M3 SysReg metadata/access classification.
+.PHONY: apple-m3-sysreg-access-test
+
+apple-m3-sysreg-access-test:
+	mkdir -p Build/Host
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror -I. -ICore -IIR -IDecoder -IArchitecture Architecture/AARCH64/AARCH64SysReg.c Architecture/AARCH64/AppleSysReg.c Architecture/AARCH64/AppleM3SysRegCandidates.c Architecture/AARCH64/AppleM3SysRegAccess.c Tests/Architecture/AARCH64/AppleM3SysRegAccessHostTest.c -o Build/Host/apple-m3-sysreg-access-test
+	./Build/Host/apple-m3-sysreg-access-test
+
+
+# Apple proprietary ISA recognition and regression.
+.PHONY: apple-proprietary-isa-test
+
+apple-proprietary-isa-test:
+	mkdir -p Build/Host
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror -I. Architecture/AARCH64/AppleAMXDecode.c Architecture/AARCH64/AppleProprietaryISA.c Tests/Architecture/AARCH64/AppleProprietaryISAHostTest.c -o Build/Host/apple-proprietary-isa-test
+	./Build/Host/apple-proprietary-isa-test
+
+# Armito B0 - Independent EFI applications
+include Boot/EFI.mk

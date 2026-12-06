@@ -808,3 +808,165 @@ MemoryBusStatus MemoryBusExclusiveStorePair(
 
     return MEMORY_BUS_OK;
 }
+
+
+/* M3-0005D7D4B: conservative device ordering. */
+
+MemoryBusStatus MemoryBusOrderDevices(
+    const MemoryBus *bus,
+    MemoryBusOrderDomain domain,
+    uint8_t access
+)
+{
+    uint32_t i;
+
+    if (!bus || !bus->sealed ||
+        bus->count > MEMORY_BUS_MAX_REGIONS)
+        return MEMORY_BUS_INVALID;
+
+    if (domain < MEMORY_BUS_ORDER_OUTER ||
+        domain > MEMORY_BUS_ORDER_SYSTEM)
+        return MEMORY_BUS_INVALID;
+
+    if (!access ||
+        (access & ~(MEMORY_BUS_READ | MEMORY_BUS_WRITE)))
+        return MEMORY_BUS_INVALID;
+
+    /*
+     * Preflight: reject missing ordering support
+     * before invoking any device.
+     */
+
+    for (i = 0; i < bus->count; ++i) {
+        const MemoryBusRegion *r = &bus->regions[i];
+
+        if (r->type != MEMORY_BUS_MMIO)
+            continue;
+
+        if (!(r->permissions & access))
+            continue;
+
+        if (!r->order)
+            return MEMORY_BUS_DEFERRED;
+    }
+
+    /*
+     * Conservative domain broadcast.
+     * Devices receive the original requested access class.
+     */
+
+    for (i = 0; i < bus->count; ++i) {
+        const MemoryBusRegion *r = &bus->regions[i];
+
+        if (r->type != MEMORY_BUS_MMIO)
+            continue;
+
+        if (!(r->permissions & access))
+            continue;
+
+        MemoryBusStatus status =
+            r->order(r->opaque, domain, access);
+
+        if (status != MEMORY_BUS_OK)
+            return status;
+    }
+
+    return MEMORY_BUS_OK;
+}
+
+
+/* M3-0005D7D5B: conservative completion contract. */
+
+MemoryBusStatus MemoryBusCompleteDevices(
+    const MemoryBus *bus,
+    MemoryBusOrderDomain domain,
+    uint8_t access
+)
+{
+    uint32_t i;
+
+    if (!bus || !bus->sealed ||
+        bus->count > MEMORY_BUS_MAX_REGIONS)
+        return MEMORY_BUS_INVALID;
+
+    if (domain < MEMORY_BUS_ORDER_OUTER ||
+        domain > MEMORY_BUS_ORDER_SYSTEM)
+        return MEMORY_BUS_INVALID;
+
+    if (!access ||
+        (access & ~(MEMORY_BUS_READ | MEMORY_BUS_WRITE)))
+        return MEMORY_BUS_INVALID;
+
+    /*
+     * Preflight before invoking any callback.
+     */
+
+    for (i = 0; i < bus->count; ++i) {
+
+        const MemoryBusRegion *r =
+            &bus->regions[i];
+
+        if (r->type != MEMORY_BUS_MMIO)
+            continue;
+
+        if (!(r->permissions & access))
+            continue;
+
+        if (!r->complete)
+            return MEMORY_BUS_DEFERRED;
+    }
+
+    /*
+     * Synchronize with backing-store operations.
+     * This covers synchronous accesses through the bus,
+     * not unregistered DMA or direct backing accesses.
+     */
+
+    memory_bus_lock();
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    memory_bus_unlock();
+
+    /*
+     * Device callbacks run outside the RAM lock.
+     * A completion callback includes device ordering.
+     */
+
+    MemoryBusStatus pending = MEMORY_BUS_OK;
+
+    for (i = 0; i < bus->count; ++i) {
+
+        const MemoryBusRegion *r =
+            &bus->regions[i];
+
+        if (r->type != MEMORY_BUS_MMIO)
+            continue;
+
+        if (!(r->permissions & access))
+            continue;
+
+        MemoryBusStatus status =
+            r->complete(r->opaque, domain, access);
+
+        if (status == MEMORY_BUS_DEFERRED) {
+            pending = MEMORY_BUS_DEFERRED;
+            continue;
+        }
+
+        if (status != MEMORY_BUS_OK)
+            return status;
+    }
+
+    if (pending != MEMORY_BUS_OK)
+        return pending;
+
+    /*
+     * Synchronize with backing-store activity
+     * performed by completion callbacks.
+     */
+
+    memory_bus_lock();
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    memory_bus_unlock();
+
+    return MEMORY_BUS_OK;
+}

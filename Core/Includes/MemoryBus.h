@@ -19,7 +19,8 @@ typedef enum {
     MEMORY_BUS_BOUNDARY,
     MEMORY_BUS_DEVICE_FAULT,
     MEMORY_BUS_ALIGNMENT,
-    MEMORY_BUS_ATOMIC_REJECTED
+    MEMORY_BUS_ATOMIC_REJECTED,
+    MEMORY_BUS_DEFERRED
 } MemoryBusStatus;
 
 typedef enum {
@@ -42,6 +43,36 @@ typedef MemoryBusStatus (*MemoryBusWriteCallback)(
     uint64_t value
 );
 
+typedef enum {
+    MEMORY_BUS_ORDER_OUTER = 1,
+    MEMORY_BUS_ORDER_NONSHAREABLE,
+    MEMORY_BUS_ORDER_INNER,
+    MEMORY_BUS_ORDER_SYSTEM
+} MemoryBusOrderDomain;
+
+/*
+ * Access uses MEMORY_BUS_READ / MEMORY_BUS_WRITE.
+ * Successful callbacks establish ordering, not completion.
+ * Callbacks must tolerate repeated barrier requests.
+ */
+typedef MemoryBusStatus (*MemoryBusOrderCallback)(
+    void *opaque,
+    MemoryBusOrderDomain domain,
+    uint8_t access
+);
+
+/*
+ * Completion includes ordering and completion of relevant
+ * prior operations. Callbacks must tolerate retries.
+ *
+ * No RAM lock is held during callback execution.
+ */
+typedef MemoryBusStatus (*MemoryBusCompleteCallback)(
+    void *opaque,
+    MemoryBusOrderDomain domain,
+    uint8_t access
+);
+
 typedef struct {
     uint64_t base;
     uint64_t size;
@@ -57,6 +88,8 @@ typedef struct {
 
     void *opaque;
     const char *name;
+    MemoryBusOrderCallback order;
+    MemoryBusCompleteCallback complete;
 } MemoryBusRegion;
 
 typedef struct {
@@ -212,6 +245,27 @@ MemoryBusStatus MemoryBusExclusiveStorePair(
     MemoryBusPair value,
     MemoryBusReservation *reservation,
     uint32_t *status
+);
+
+/*
+ * Conservatively orders all relevant MMIO regions.
+ * Topology must be sealed and immutable.
+ * No RAM lock is held during device callbacks.
+ */
+MemoryBusStatus MemoryBusOrderDevices(
+    const MemoryBus *bus,
+    MemoryBusOrderDomain domain,
+    uint8_t access
+);
+
+/*
+ * Conservative completion of synchronous backing-store
+ * operations and relevant registered MMIO devices.
+ */
+MemoryBusStatus MemoryBusCompleteDevices(
+    const MemoryBus *bus,
+    MemoryBusOrderDomain domain,
+    uint8_t access
 );
 
 #endif

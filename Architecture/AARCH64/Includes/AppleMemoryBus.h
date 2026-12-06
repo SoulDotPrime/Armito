@@ -11,6 +11,7 @@ typedef struct {
     AppleAIC *aic;
     AppleSMP *smp;
     uint32_t irq_cpu;
+    uint32_t controller_lock;
 } AppleMemoryBus;
 
 int AppleMemoryBusRead64(

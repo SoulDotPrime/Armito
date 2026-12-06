@@ -1330,3 +1330,262 @@ LLVM live invocations: 0.
 - [ ] UniversalIR lowering.
 
 LLVM live invocations: 0.
+
+## M3-0005D.7D.4A — DMB execution contract
+
+- [x] Twelve standard DMB variants.
+- [x] Four architectural domains.
+- [x] Three access classes.
+- [x] Canonical descriptor validation.
+- [x] Existing host fence reused.
+- [x] Explicit RAM-only execution mode.
+- [x] Device-aware execution contract.
+- [x] Device callback domain and access preservation.
+- [x] Missing device implementation returns deferred.
+- [x] Callback status propagation.
+- [x] Invalid descriptors produce no device callbacks.
+- [x] DSB and ISB remain isolated.
+- [x] 120000 DMB samples per validation.
+- [x] 360000 synthetic device callbacks per validation.
+- [x] GCC strict optimized validation.
+- [x] ASAN and UBSAN validation.
+- [x] Barrier regressions.
+- [ ] Real device transaction ordering integration.
+- [ ] DSB completion infrastructure.
+- [ ] ISB instruction synchronization.
+- [ ] Concurrent memory ordering litmus tests.
+- [ ] UniversalIR lowering.
+
+LLVM live invocations: 0.
+
+## M3-0005D.7D.4B — MemoryBus device ordering
+
+- [x] Architecture-neutral device ordering interface.
+- [x] Optional per-region MMIO ordering callback.
+- [x] Four architectural ordering domains.
+- [x] Three access classes.
+- [x] Conservative domain broadcast.
+- [x] MMIO permission filtering.
+- [x] Missing callback preflight.
+- [x] Explicit deferred status.
+- [x] Apple DMB to MemoryBus adapter.
+- [x] 120000 ordering samples per validation.
+- [x] 280000 matrix callbacks per validation.
+- [x] Callback RAM reentry without RAM lock deadlock.
+- [x] Ordinary MMIO regression.
+- [x] RAM write generation preservation.
+- [x] GCC strict optimized validation.
+- [x] ASAN and UBSAN validation.
+- [x] Targeted regressions.
+- [ ] Real Apple device ordering implementations.
+- [ ] Device synchronization and DMA integration.
+- [ ] DSB completion infrastructure.
+- [ ] ISB instruction synchronization.
+- [ ] Concurrent memory ordering litmus tests.
+- [ ] UniversalIR lowering.
+
+LLVM live invocations: 0.
+
+## M3-0005D.7D.4C — AppleAIC device ordering
+
+- [x] Bridge-local controller serialization.
+- [x] Serialized bridge MMIO reads and writes.
+- [x] Serialized bridge hardware IRQ updates.
+- [x] Serialized bridge IRQ synchronization.
+- [x] AIC device ordering callback.
+- [x] Conservative full host fence.
+- [x] Twelve DMB variants.
+- [x] 4096 IRQ routes.
+- [x] 49152 ordering samples per validation.
+- [x] Pending IRQ preservation.
+- [x] AIC architectural state preservation.
+- [x] RAM write generation preservation.
+- [x] Lock release on tested error paths.
+- [x] GCC strict optimized validation.
+- [x] ASAN and UBSAN validation.
+- [ ] Concurrent AIC bridge stress validation.
+- [ ] Global SMP controller synchronization.
+- [ ] DSB completion.
+- [ ] ISB synchronization.
+- [ ] UniversalIR lowering.
+
+Contract:
+One bridge per AIC controller.
+Attachment requires a quiescent controller.
+Direct AIC access requires external serialization.
+DMB ordering is not DSB completion.
+
+LLVM live invocations: 0.
+
+## M3-0005D.7D.4D — Concurrent AIC bridge validation
+
+- [x] Eight concurrent host workers.
+- [x] Shared AIC bitmap contention.
+- [x] Concurrent hardware IRQ updates.
+- [x] Concurrent software IRQ updates.
+- [x] Concurrent MMIO mask operations.
+- [x] Independent IRQ configuration registers.
+- [x] Twelve DMB variants under contention.
+- [x] 800000 transaction sequences per validation.
+- [x] 800000 successful DMB calls per validation.
+- [x] Final controller state verification.
+- [x] IRQ visibility verification.
+- [x] RAM write generation preservation.
+- [x] GCC strict optimized validation.
+- [x] ASAN and UBSAN validation.
+- [x] Integrated MemoryBus regression.
+- [ ] ThreadSanitizer validation.
+- [ ] Independent concurrent SMP lifecycle validation.
+- [ ] DSB completion.
+- [ ] ISB synchronization.
+- [ ] UniversalIR lowering.
+
+Production controller implementation unchanged.
+LLVM live invocations: 0.
+
+## M3-0005D.7D.5A — DSB completion contract
+
+- [x] Twelve conventional DSB variants.
+- [x] Four architectural domains.
+- [x] Three access classes.
+- [x] Canonical descriptor validation.
+- [x] Explicit completion callback.
+- [x] Conservative host fences.
+- [x] Missing completion support returns deferred.
+- [x] Outstanding operations return deferred.
+- [x] Partial completion returns deferred.
+- [x] Completed operations permit successful execution.
+- [x] Repeated completion requests.
+- [x] Backend fault propagation.
+- [x] DMB and ISB isolation.
+- [x] 120000 execution samples per validation.
+- [x] 600000 synthetic completion callbacks.
+- [x] GCC strict optimized validation.
+- [x] ASAN and UBSAN validation.
+- [x] Targeted barrier regressions.
+- [ ] MemoryBus completion integration.
+- [ ] AppleAIC completion integration.
+- [ ] Asynchronous MMIO and DMA completion.
+- [ ] Guest execution suspension and retry.
+- [ ] ISB synchronization.
+- [ ] UniversalIR lowering.
+
+A successful host fence alone is insufficient to establish
+guest DSB completion.
+
+LLVM live invocations: 0.
+
+## M3-0005D.7D.5B — MemoryBus completion
+
+- [x] Independent device completion callback.
+- [x] Conservative domain broadcast.
+- [x] Read/write permission filtering.
+- [x] Synchronous backing-store synchronization.
+- [x] Missing completion support preflight.
+- [x] Deferred and partial completion.
+- [x] Repeated completion requests.
+- [x] Backend fault propagation.
+- [x] Deferred devices do not hide later faults.
+- [x] Completion callbacks outside RAM lock.
+- [x] DMB ordering independent from DSB completion.
+- [x] RAM-only and ROM completion.
+- [x] 120000 execution samples per validation.
+- [x] GCC strict optimized validation.
+- [x] ASAN and UBSAN validation.
+- [x] Targeted MemoryBus regressions.
+- [ ] AppleAIC completion callback.
+- [ ] Asynchronous device transaction tracking.
+- [ ] DMA completion integration.
+- [ ] Guest execution suspension and retry.
+- [ ] ISB synchronization.
+- [ ] UniversalIR lowering.
+
+Completion callbacks include device ordering.
+Unregistered DMA and direct backing accesses are not covered.
+LLVM live invocations: 0.
+
+## M3-0005D.7D.5C — AppleAIC completion
+
+- [x] AIC completion callback registration.
+- [x] Reuse existing controller serialization.
+- [x] Synchronous bridge completion contract.
+- [x] Twelve conventional DSB variants.
+- [x] All 4096 IRQ routes.
+- [x] 49152 DSB completion samples per validation.
+- [x] 49152 repeated DSB completions.
+- [x] Architectural AIC state preservation.
+- [x] Pending IRQ preservation.
+- [x] SMP IRQ level preservation.
+- [x] SMP running phase preservation.
+- [x] RAM write generation preservation.
+- [x] Invalid callback contract rejection.
+- [x] GCC strict optimized validation.
+- [x] ASAN and UBSAN validation.
+- [x] DMB and DSB MemoryBus regressions.
+- [x] Existing concurrent AIC regression.
+- [ ] Concurrent DSB-specific validation.
+- [ ] External asynchronous device completion.
+- [ ] DMA completion integration.
+- [ ] Guest suspension and retry.
+- [ ] ISB synchronization.
+
+AIC completion covers synchronous bridge-mediated operations.
+External DMA and direct unsynchronized controller access
+remain outside this contract.
+
+LLVM live invocations: 0.
+
+## M3-0005D.7D.6A — ISB execution contract
+
+- [x] Canonical ISB descriptor validation.
+- [x] Independent instruction synchronization callback.
+- [x] Architectural context synchronization contract.
+- [x] Execution block termination contract.
+- [x] Deferred execution status.
+- [x] Callback fault propagation.
+- [x] Repeated synchronization safety.
+- [x] DMB and DSB isolation.
+- [x] 100000 synthetic context transitions.
+- [x] 600000 synchronization callbacks per validation.
+- [x] GCC strict optimized validation.
+- [x] ASAN and UBSAN validation.
+- [x] Targeted barrier regressions.
+- [x] AIC DSB log formatting correction.
+- [ ] CPU architectural context integration.
+- [ ] Actual guest execution suspension.
+- [ ] UniversalIR block termination.
+- [ ] JIT/AOT synchronization integration.
+
+ISB requires instruction-context synchronization.
+A host memory fence alone is insufficient.
+
+Synthetic callbacks validate the contract, not actual
+translated instruction execution.
+
+LLVM live invocations: 0.
+
+## M3-0005D.7E — Concurrent memory message passing
+
+- [x] Eight concurrent host workers.
+- [x] Four independent producer-consumer pairs.
+- [x] RCsc acquire/release.
+- [x] RCpc acquire/release.
+- [x] Conservative limited ordering.
+- [x] DMB SY message passing.
+- [x] DSB SY message passing.
+- [x] Payload and complement validation.
+- [x] Publication and consumption validation.
+- [x] Two million messages per validation.
+- [x] Four million worker iterations per validation.
+- [x] GCC strict optimized validation.
+- [x] ASAN and UBSAN validation.
+- [ ] Concurrent AIC-specific DSB validation.
+- [ ] Exact ARM weak-memory litmus coverage.
+- [ ] CPU architectural ISB integration.
+- [ ] UniversalIR execution integration.
+
+Reference execution uses conservative host ordering.
+Passing message-passing tests does not establish exact
+ARM weak-memory equivalence.
+
+LLVM live invocations: 0.
