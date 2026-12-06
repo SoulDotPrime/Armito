@@ -590,3 +590,45 @@ apple-proprietary-isa-test:
 
 # Armito B0 - Independent EFI applications
 include Boot/EFI.mk
+
+.PHONY: apple-timer-clock-test
+apple-timer-clock-test:
+	mkdir -p Build/Host
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror -I. Architecture/AARCH64/AppleTimer.c Tests/Architecture/AARCH64/AppleTimerClockHostTest.c -o Build/Host/apple-timer-clock-test
+	Build/Host/apple-timer-clock-test
+
+.PHONY: apple-timer-test
+apple-timer-test:
+	mkdir -p Build/Host
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror -I. Architecture/AARCH64/AppleTimer.c Tests/Architecture/AARCH64/AppleTimerHostTest.c -o Build/Host/apple-timer-test
+	Build/Host/apple-timer-test
+
+.PHONY: apple-irq-source-test
+apple-irq-source-test:
+	mkdir -p Build/Host
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror -I. Architecture/AARCH64/AARCH64CPUState.c Architecture/AARCH64/AARCH64SysReg.c Architecture/AARCH64/AppleSysReg.c Architecture/AARCH64/AppleCPUState.c Architecture/AARCH64/AppleFastIPI.c Architecture/AARCH64/AppleSMP.c Tests/Architecture/AARCH64/AppleIRQSourceHostTest.c -o Build/Host/apple-irq-source-test
+	Build/Host/apple-irq-source-test
+
+.PHONY: apple-timer-smp-test
+apple-timer-smp-test:
+	mkdir -p Build/Host
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror -I. Architecture/AARCH64/AARCH64CPUState.c Architecture/AARCH64/AARCH64SysReg.c Architecture/AARCH64/AppleSysReg.c Architecture/AARCH64/AppleCPUState.c Architecture/AARCH64/AppleFastIPI.c Architecture/AARCH64/AppleSMP.c Architecture/AARCH64/AppleTimer.c Architecture/AARCH64/AppleTimerSMP.c Tests/Architecture/AARCH64/AppleTimerSMPHostTest.c -o Build/Host/apple-timer-smp-test
+	Build/Host/apple-timer-smp-test
+
+.PHONY: apple-timer-boundary-test
+apple-timer-boundary-test:
+	mkdir -p Build/Host
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror -I. Architecture/AARCH64/AARCH64CPUState.c Architecture/AARCH64/AARCH64SysReg.c Architecture/AARCH64/AppleSysReg.c Architecture/AARCH64/AppleCPUState.c Architecture/AARCH64/AppleFastIPI.c Architecture/AARCH64/AppleSMP.c Architecture/AARCH64/AppleTimer.c Architecture/AARCH64/AppleTimerSMP.c Tests/Architecture/AARCH64/AppleTimerBoundaryHostTest.c -o Build/Host/apple-timer-boundary-test
+	Build/Host/apple-timer-boundary-test
+
+.PHONY: apple-irq-concurrent-test
+apple-irq-concurrent-test:
+	mkdir -p Build/Host
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror -pthread -I. Architecture/AARCH64/AARCH64CPUState.c Architecture/AARCH64/AARCH64SysReg.c Architecture/AARCH64/AppleSysReg.c Architecture/AARCH64/AppleCPUState.c Architecture/AARCH64/AppleFastIPI.c Architecture/AARCH64/AppleSMP.c Tests/Architecture/AARCH64/AppleIRQConcurrentHostTest.c -o Build/Host/apple-irq-concurrent-test
+	Build/Host/apple-irq-concurrent-test
+
+.PHONY: host-clock-test
+host-clock-test:
+	mkdir -p Build/Host
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror -I. Core/HostClock.c Tests/Architecture/AARCH64/HostClockHostTest.c -o Build/Host/host-clock-test
+	Build/Host/host-clock-test

@@ -63,6 +63,28 @@ AppleSMPPhase AppleSMPGetPhase(
     uint32_t id
 );
 
+
+#define APPLE_SMP_IRQ_AIC             (1u << 0)
+#define APPLE_SMP_IRQ_TIMER_PHYSICAL  (1u << 1)
+#define APPLE_SMP_IRQ_TIMER_VIRTUAL   (1u << 2)
+
+#define APPLE_SMP_IRQ_VALID_MASK \
+    (APPLE_SMP_IRQ_AIC | \
+     APPLE_SMP_IRQ_TIMER_PHYSICAL | \
+     APPLE_SMP_IRQ_TIMER_VIRTUAL)
+
+int AppleSMPSetIRQSource(
+    AppleSMP *smp,
+    uint32_t id,
+    uint32_t source,
+    uint8_t level
+);
+
+uint32_t AppleSMPIRQSources(
+    const AppleSMP *smp,
+    uint32_t id
+);
+
 int AppleSMPSetIRQ(
     AppleSMP *smp, uint32_t id, uint8_t level
 );

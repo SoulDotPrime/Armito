@@ -23,6 +23,12 @@ EFI_OBJECTS := Build/EFIObjects
 EFI_BOOT_OBJ := $(EFI_OBJECTS)/Bootstrap/Bootstrap.o
 EFI_BOOT_ELF := $(EFI_OBJECTS)/Bootstrap/Bootstrap.so
 
+EFI_TIMER_ARCH_OBJS := $(EFI_OBJECTS)/Architecture/AARCH64/AppleTimer.o $(EFI_OBJECTS)/Architecture/AARCH64/AppleTimerSMP.o
+EFI_TIMER_ADAPTER_OBJ := $(EFI_OBJECTS)/Armito/GuestTimer.o
+
+EFI_HOST_CLOCK_OBJ := $(EFI_OBJECTS)/Core/HostClock.o
+EFI_HOST_CLOCK_ADAPTER_OBJ := $(EFI_OBJECTS)/Armito/HostClockEFI.o
+
 EFI_CORE_OBJ := $(EFI_OBJECTS)/Armito/ArmitoEntry.o
 EFI_CORE_ELF := $(EFI_OBJECTS)/Armito/Armito.so
 EFI_HSG_OBJ := $(EFI_OBJECTS)/Armito/HOSTSpecGUEST.o
@@ -118,10 +124,10 @@ $(EFI_PLAN_OBJ): Boot/Armito/ExecutionPlan.c Boot/Armito/ExecutionPlan.h Boot/Ar
 	@mkdir -p $(@D)
 	$(EFI_CC) $(EFI_CFLAGS) -c $< -o $@
 
-$(EFI_CORE_ELF): $(EFI_CORE_OBJ) $(EFI_HSG_OBJ) $(EFI_GUEST_OBJ) $(EFI_MATRIX_OBJ) $(EFI_PLAN_OBJ) $(EFI_MEMORY_OBJ) $(EFI_BUS_OBJ) $(EFI_BUS_ADAPTER_OBJ) $(EFI_CPU_ARCH_OBJS) $(EFI_CPU_ADAPTER_OBJ) $(EFI_MMU_ARCH_OBJ) $(EFI_MMU_ADAPTER_OBJ) $(EFI_AIC_ARCH_OBJS) $(EFI_AIC_ADAPTER_OBJ)
+$(EFI_CORE_ELF): $(EFI_CORE_OBJ) $(EFI_HSG_OBJ) $(EFI_GUEST_OBJ) $(EFI_MATRIX_OBJ) $(EFI_PLAN_OBJ) $(EFI_MEMORY_OBJ) $(EFI_BUS_OBJ) $(EFI_BUS_ADAPTER_OBJ) $(EFI_CPU_ARCH_OBJS) $(EFI_CPU_ADAPTER_OBJ) $(EFI_MMU_ARCH_OBJ) $(EFI_MMU_ADAPTER_OBJ) $(EFI_AIC_ARCH_OBJS) $(EFI_AIC_ADAPTER_OBJ) $(EFI_HOST_CLOCK_OBJ) $(EFI_HOST_CLOCK_ADAPTER_OBJ) $(EFI_TIMER_ARCH_OBJS) $(EFI_TIMER_ADAPTER_OBJ)
 	@test -f "$(EFI_CRT)"
 	@test -f "$(EFI_LDS)"
-	$(EFI_LD) $(EFI_LDFLAGS) $(EFI_CRT) $(EFI_CORE_OBJ) $(EFI_HSG_OBJ) $(EFI_GUEST_OBJ) $(EFI_MATRIX_OBJ) $(EFI_PLAN_OBJ) $(EFI_MEMORY_OBJ) $(EFI_BUS_OBJ) $(EFI_BUS_ADAPTER_OBJ) $(EFI_CPU_ARCH_OBJS) $(EFI_CPU_ADAPTER_OBJ) $(EFI_MMU_ARCH_OBJ) $(EFI_MMU_ADAPTER_OBJ) $(EFI_AIC_ARCH_OBJS) $(EFI_AIC_ADAPTER_OBJ) -lefi -lgnuefi -o $@
+	$(EFI_LD) $(EFI_LDFLAGS) $(EFI_CRT) $(EFI_CORE_OBJ) $(EFI_HSG_OBJ) $(EFI_GUEST_OBJ) $(EFI_MATRIX_OBJ) $(EFI_PLAN_OBJ) $(EFI_MEMORY_OBJ) $(EFI_BUS_OBJ) $(EFI_BUS_ADAPTER_OBJ) $(EFI_CPU_ARCH_OBJS) $(EFI_CPU_ADAPTER_OBJ) $(EFI_MMU_ARCH_OBJ) $(EFI_MMU_ADAPTER_OBJ) $(EFI_AIC_ARCH_OBJS) $(EFI_AIC_ADAPTER_OBJ) $(EFI_HOST_CLOCK_OBJ) $(EFI_HOST_CLOCK_ADAPTER_OBJ) $(EFI_TIMER_ARCH_OBJS) $(EFI_TIMER_ADAPTER_OBJ) -lefi -lgnuefi -o $@
 
 $(EFI_OUTPUT)/BOOTX64.EFI: $(EFI_BOOT_ELF)
 	@mkdir -p $(@D)
@@ -189,3 +195,27 @@ $(EFI_AIC_ADAPTER_OBJ): Boot/Armito/GuestAIC.c Boot/EFI.mk
 	$(EFI_CC) $(EFI_CFLAGS) -MMD -MP -c $< -o $@
 
 -include $(EFI_AIC_ADAPTER_OBJ:.o=.d)
+
+$(EFI_HOST_CLOCK_OBJ): Core/HostClock.c Core/Includes/HostClock.h Boot/EFI.mk
+	@mkdir -p $(@D)
+	$(EFI_CC) $(EFI_CFLAGS) -MMD -MP -c $< -o $@
+
+$(EFI_HOST_CLOCK_ADAPTER_OBJ): Boot/Armito/HostClockEFI.c Boot/Armito/HostClockEFI.h Boot/EFI.mk
+	@mkdir -p $(@D)
+	$(EFI_CC) $(EFI_CFLAGS) -MMD -MP -c $< -o $@
+
+-include $(EFI_HOST_CLOCK_OBJ:.o=.d)
+-include $(EFI_HOST_CLOCK_ADAPTER_OBJ:.o=.d)
+
+$(EFI_TIMER_ARCH_OBJS): $(EFI_OBJECTS)/Architecture/AARCH64/%.o: Architecture/AARCH64/%.c Boot/EFI.mk
+	@mkdir -p $(@D)
+	$(EFI_CC) $(EFI_CFLAGS) -MMD -MP -c $< -o $@
+
+$(EFI_TIMER_ADAPTER_OBJ): Boot/Armito/GuestTimer.c Boot/Armito/GuestTimer.h Boot/EFI.mk
+	@mkdir -p $(@D)
+	$(EFI_CC) $(EFI_CFLAGS) -MMD -MP -c $< -o $@
+
+-include $(EFI_TIMER_ARCH_OBJS:.o=.d)
+-include $(EFI_TIMER_ADAPTER_OBJ:.o=.d)
+
+$(EFI_CORE_OBJ): Boot/Armito/GuestTimer.h Boot/Armito/HostClockEFI.h

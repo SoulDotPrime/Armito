@@ -215,24 +215,39 @@ int AppleSMPStop(AppleSMP *smp, uint32_t id)
     return 1;
 }
 
-int AppleSMPSetIRQ(
-    AppleSMP *smp, uint32_t id, uint8_t level
+
+int AppleSMPSetIRQSource(
+    AppleSMP *smp,
+    uint32_t id,
+    uint32_t source,
+    uint8_t level
 )
 {
-    if (!valid(smp, id))
+    if (!valid(smp, id) ||
+        !source ||
+        (source & ~APPLE_SMP_IRQ_VALID_MASK) ||
+        (source & (source - 1u)))
         return 0;
 
-    __atomic_store_n(
-        &smp->cpu[id].irq_level,
-        level ? 1u : 0u,
-        __ATOMIC_RELEASE
-    );
+    if (level)
+        __atomic_fetch_or(
+            &smp->cpu[id].irq_level,
+            source,
+            __ATOMIC_ACQ_REL
+        );
+    else
+        __atomic_fetch_and(
+            &smp->cpu[id].irq_level,
+            ~source,
+            __ATOMIC_ACQ_REL
+        );
 
     return 1;
 }
 
-int AppleSMPIRQLevel(
-    const AppleSMP *smp, uint32_t id
+uint32_t AppleSMPIRQSources(
+    const AppleSMP *smp,
+    uint32_t id
 )
 {
     if (!valid(smp, id))
@@ -241,7 +256,25 @@ int AppleSMPIRQLevel(
     return __atomic_load_n(
         &smp->cpu[id].irq_level,
         __ATOMIC_ACQUIRE
-    ) != 0u;
+    );
+}
+
+int AppleSMPSetIRQ(
+    AppleSMP *smp,
+    uint32_t id,
+    uint8_t level
+)
+{
+    return AppleSMPSetIRQSource(
+        smp, id, APPLE_SMP_IRQ_AIC, level);
+}
+
+int AppleSMPIRQLevel(
+    const AppleSMP *smp,
+    uint32_t id
+)
+{
+    return AppleSMPIRQSources(smp, id) != 0u;
 }
 
 uint32_t AppleSMPRunnableMask(const AppleSMP *smp)

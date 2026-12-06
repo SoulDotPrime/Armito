@@ -10,6 +10,11 @@
 #include "GuestCPUState.h"
 #include "GuestMMU.h"
 #include "GuestAIC.h"
+#include "GuestTimer.h"
+
+static ARMITO_HOST_CLOCK_EFI RuntimeHostClock;
+static ARMITO_GUEST_TIMER RuntimeGuestTimer;
+
 
 static ARMITO_HOST_SPEC HostSpec;
 static ARMITO_GUEST_SPEC GuestSpec;
@@ -485,7 +490,106 @@ EFI_STATUS efi_main(
             }
         }
 
-        ArmitoExecutionPlanPrint(&ExecutionPlan);
+
+    {
+        EFI_STATUS TimerStatus;
+        UINT64 CounterBefore;
+        UINT64 CounterAfter;
+        UINTN TimerIteration;
+        BOOLEAN TimerPassed = TRUE;
+
+        Print(L"\r\n========== HOST CLOCK RUNTIME ==========\r\n");
+
+        TimerStatus = ArmitoHostClockInitialize(
+            &RuntimeHostClock
+        );
+
+        ArmitoHostClockPrint(&RuntimeHostClock);
+
+        if (EFI_ERROR(TimerStatus)) {
+            Print(
+                L"HOST_CLOCK_CALIBRATION=FAIL (%r)\r\n",
+                TimerStatus
+            );
+
+            TimerPassed = FALSE;
+        } else {
+            Print(L"HOST_CLOCK_CALIBRATION=PASS\r\n");
+
+            TimerStatus = ArmitoGuestTimerInitialize(
+                &RuntimeGuestTimer,
+                &RuntimeHostClock,
+                &GuestCPUState,
+                24000000ULL
+            );
+
+            if (EFI_ERROR(TimerStatus)) {
+                Print(
+                    L"APPLE_TIMER_RUNTIME_INIT=FAIL (%r)\r\n",
+                    TimerStatus
+                );
+
+                TimerPassed = FALSE;
+            } else {
+                Print(
+                    L"APPLE_TIMER_FREQUENCY_PROFILE=SYNTHETIC_TEST\r\n"
+                );
+
+                CounterBefore = AppleTimerClockRead(
+                    &RuntimeGuestTimer.Timer.clock
+                );
+
+                for (TimerIteration = 0;
+                     TimerIteration < 10;
+                     ++TimerIteration) {
+
+                    TimerStatus = uefi_call_wrapper(
+                        BS->Stall,
+                        1,
+                        10000
+                    );
+
+                    if (EFI_ERROR(TimerStatus)) {
+                        TimerPassed = FALSE;
+                        break;
+                    }
+
+                    TimerStatus = ArmitoGuestTimerPoll(
+                        &RuntimeGuestTimer
+                    );
+
+                    if (EFI_ERROR(TimerStatus)) {
+                        TimerPassed = FALSE;
+                        break;
+                    }
+                }
+
+                CounterAfter = AppleTimerClockRead(
+                    &RuntimeGuestTimer.Timer.clock
+                );
+
+                if (CounterAfter <= CounterBefore ||
+                    RuntimeGuestTimer.Polls != 10 ||
+                    RuntimeGuestTimer.Faulted ||
+                    RuntimeGuestTimer.ElapsedNS < 80000000ULL ||
+                    RuntimeGuestTimer.ElapsedNS > 2000000000ULL)
+                    TimerPassed = FALSE;
+
+                ArmitoGuestTimerPrint(&RuntimeGuestTimer);
+            }
+        }
+
+        Print(
+            L"APPLE_TIMER_RUNTIME_SMOKE_TEST=%s\r\n",
+            TimerPassed ? L"PASS" : L"FAIL"
+        );
+
+        Print(L"APPLE_TIMER_ARCHITECTURAL_CLOSURE=PENDING\r\n");
+        Print(L"APPLE_TIMER_MULTICORE_SYNC=PENDING\r\n");
+        Print(L"APPLE_TIMER_SYSREG_BINDING=PENDING\r\n");
+    }
+
+ArmitoExecutionPlanPrint(&ExecutionPlan);
 
         Print(
             L"APPLE_AIC_RUNTIME_READY=%s\r\n",
