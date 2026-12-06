@@ -1,3 +1,5 @@
+#include "FirmwareRuntime.h"
+#include "GuestReferenceExecution.h"
 #include <efi.h>
 #include <efilib.h>
 
@@ -23,6 +25,7 @@ static ARMITO_GUEST_SPEC GuestSpec;
 static ARMITO_CORRELATION_MATRIX Matrix;
 static ARMITO_EXECUTION_PLAN ExecutionPlan;
 static ARMITO_GUEST_MEMORY GuestMemory;
+static ARMITO_FIRMWARE_RUNTIME FirmwareRuntime;
 static ARMITO_GUEST_MEMORY_BUS GuestBus;
 static ARMITO_GUEST_CPU_STATE GuestCPUState;
 static ARMITO_GUEST_CPU_TO_CPU CPUToCPU;
@@ -615,7 +618,7 @@ ArmitoExecutionPlanPrint(&ExecutionPlan);
 
         Print(L"UIR_DECODER_BINDING=PENDING\r\n");
         Print(L"UIR_SEMANTIC_EXECUTION=PENDING\r\n");
-        Print(L"UIR_CPUToCPU_BINDING=PENDING\r\n");
+        Print(L"UIR_CPUToCPU_BINDING=CONTROLLED_REFERENCE_READY\r\n");
         Print(L"UIR_GUEST_EXECUTION_AUTHORIZED=NO\r\n");
     }
 
@@ -642,6 +645,28 @@ ArmitoExecutionPlanPrint(&ExecutionPlan);
         if (EFI_ERROR(C2CStatus))
             Print(L"CPUToCPU_RUNTIME_STATUS=%r\r\n",
                 C2CStatus);
+    }
+
+    if (EFI_ERROR(ArmitoGuestReferenceExecutionSelfTest())) {
+        Print(L"C2_EFI_REFERENCE_SELFTEST=FAIL\n");
+        return EFI_DEVICE_ERROR;
+    }
+
+
+    if (GuestMemory.Allocated && GuestMemory.Validated &&
+        ExecutionPlan.GuestRAMBudget >= GuestMemory.Size &&
+        ExecutionPlan.GuestRAMBudget - GuestMemory.Size >=
+            192ULL * 1024ULL * 1024ULL) {
+
+        EFI_STATUS FirmwareStatus =
+            ArmitoFirmwareRuntimeLoad(
+                ImageHandle, &FirmwareRuntime);
+
+        if (EFI_ERROR(FirmwareStatus))
+            Print(L"C4_RUNTIME_STATUS=%r\\r\\n",
+                FirmwareStatus);
+    } else {
+        Print(L"C4_RUNTIME_MEMORY_BUDGET=INSUFFICIENT\\r\\n");
     }
 
     Print(L"APPLE_FIRMWARE_EXECUTION=PENDING\r\n");

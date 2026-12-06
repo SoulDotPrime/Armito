@@ -1,5 +1,55 @@
 <!-- ARMITO-CONSOLIDATION-BEGIN -->
 
+# Universal IR — Current Integration Boundary
+
+**Baseline:** Armito v0.1.0-alpha
+**Release identity:** Architectural Foundation
+**Primary guest:** Apple M3 / T8122
+**Compatibility baseline:** Apple M2 / T8112
+**Guest ABI:** AArch64 / ARM64e
+**Initial host:** x86-64
+**Primary compiler:** GCC
+**Development policy:** macOS-first
+**Current priority:** C2 — Reference Semantic Execution
+
+B3 is complete within its structural integration scope.
+
+Universal IR supports isolated contextual representations, structural validation, execution-contract validation and EFI integration.
+
+Eight isolated contexts have been validated in the EFI runtime.
+
+## Validation evidence
+
+- CPUToCPU host checks: 539.
+- CPUToCPU EFI runtime checks: 224.
+- CPUToCPU combined checks: 763.
+- CPUToCPU reported failures: 0.
+- Universal IR host checks: 33,307,843.
+- Universal IR EFI runtime checks: 192.
+- Universal IR combined checks: 33,308,035.
+- CPUToCPU integrated adapter size: 616 bytes.
+- Guest CPU contexts: 8.
+- QEMU host workers: 4.
+- GCC strict and freestanding builds: PASS.
+- ASAN and UBSAN validation: PASS within tested scope.
+- QEMU/KVM EFI integration: PASS.
+- AIC and timer runtime regression: PASS.
+
+Latest C1 checkpoint:
+
+    C1-CPUToCPU-FINAL-20261205-221902
+
+These are recorded local validation results, not independent
+continuous-integration or physical Apple silicon results.
+Check counts are not instruction coverage percentages.
+
+Semantic execution and contextual decoder binding remain pending.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+<details>
+<summary>Previous consolidation baseline</summary>
+
 ## Current UniversalIR integration boundary
 
 UniversalIR is required for both reference execution and future
@@ -18,7 +68,8 @@ No functional x86-64 execution backend is established by this update.
 
 See [CPUToCPU.md](CPUToCPU.md).
 
-<!-- ARMITO-CONSOLIDATION-END -->
+</details>
+
 
 ---
 

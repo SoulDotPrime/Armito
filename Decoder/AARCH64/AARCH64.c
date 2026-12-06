@@ -594,6 +594,54 @@ ArmitoDecoderStatus AARCH64DecodeWithAddress(
     if (instruction == NULL)
         return ARMITO_DECODER_INVALID_ARGUMENT;
 
+
+    /*
+     * C3_SCALAR_LOGICAL_EXECUTION
+     * Exact A64 logical register forms:
+     * 64-bit, LSL #0, no flags, no inversion.
+     */
+    if (instruction != NULL &&
+        (encoding & 31u) != 31u &&
+        ((encoding >> 5) & 31u) != 31u &&
+        ((encoding >> 16) & 31u) != 31u) {
+
+        AARCH64Opcode logical_opcode = AARCH64_OPCODE_UNKNOWN;
+
+        switch (encoding & UINT32_C(0xffe0fc00)) {
+        case UINT32_C(0x8a000000):
+            logical_opcode = AARCH64_OPCODE_AND_SHIFTED;
+            break;
+        case UINT32_C(0xaa000000):
+            logical_opcode = AARCH64_OPCODE_ORR_SHIFTED;
+            break;
+        case UINT32_C(0xca000000):
+            logical_opcode = AARCH64_OPCODE_EOR_SHIFTED;
+            break;
+        default:
+            break;
+        }
+
+        if (logical_opcode != AARCH64_OPCODE_UNKNOWN) {
+            AARCH64OperandSet *saved_operands =
+                instruction->operands;
+
+            memset(instruction, 0, sizeof(*instruction));
+
+            instruction->operands = saved_operands;
+            instruction->opcode = logical_opcode;
+            instruction->encoding = encoding;
+            instruction->width_bits = 64;
+            instruction->rd_index = encoding & 31u;
+            instruction->rn_index = (encoding >> 5) & 31u;
+            instruction->rm_index = (encoding >> 16) & 31u;
+
+            if (saved_operands != NULL)
+                memset(saved_operands, 0, sizeof(*saved_operands));
+
+            return ARMITO_DECODER_SUCCESS;
+        }
+    }
+
     status = AARCH64Classify(encoding, &opcode);
 
     if (opcode == AARCH64_OPCODE_APPLE_PROPRIETARY) {
@@ -1195,6 +1243,108 @@ static ArmitoDecoderStatus AARCH64PointerAuthToIR(
     return ARMITO_DECODER_UNSUPPORTED_INSTRUCTION;
 }
 
+
+/*
+ * Scalar AArch64 register operations.
+ * Restricted to 64-bit, unshifted, non-flag-setting forms.
+ * Register 31 is deliberately excluded until ZR semantics
+ * are supported by the complete execution pipeline.
+ */
+static ArmitoDecoderStatus AARCH64ScalarRegisterToIR(
+    const AARCH64Instruction *instruction,
+    uint64_t address,
+    uint32_t *operations_emitted)
+{
+    uint32_t encoding = instruction->encoding;
+    ArmitoIROperationKind kind;
+
+    switch (encoding & UINT32_C(0xffe0fc00)) {
+    case UINT32_C(0x8b000000):
+        kind = ARMITO_IR_OP_ADD;
+        break;
+    case UINT32_C(0xcb000000):
+        kind = ARMITO_IR_OP_SUB;
+        break;
+    case UINT32_C(0x8a000000):
+        kind = ARMITO_IR_OP_AND;
+        break;
+    case UINT32_C(0xaa000000):
+        kind = ARMITO_IR_OP_OR;
+        break;
+    case UINT32_C(0xca000000):
+        kind = ARMITO_IR_OP_XOR;
+        break;
+    default:
+        return ARMITO_DECODER_UNSUPPORTED_INSTRUCTION;
+    }
+
+    uint8_t rd = (uint8_t)(encoding & 31u);
+    uint8_t rn = (uint8_t)((encoding >> 5) & 31u);
+    uint8_t rm = (uint8_t)((encoding >> 16) & 31u);
+
+    if (rd == 31 || rn == 31 || rm == 31)
+        return ARMITO_DECODER_UNSUPPORTED_INSTRUCTION;
+
+    ArmitoIRValueID result;
+    ArmitoIRValueID inputs[2];
+    ArmitoIRValue value;
+    ArmitoIRType type;
+    ArmitoIROperationID operation;
+
+    if (ArmitoIRCPUStateLookup(
+            ARMITO_IR_REG_GPR, rd, &result)
+            != ARMITO_IR_SUCCESS ||
+        ArmitoIRCPUStateLookup(
+            ARMITO_IR_REG_GPR, rn, &inputs[0])
+            != ARMITO_IR_SUCCESS ||
+        ArmitoIRCPUStateLookup(
+            ARMITO_IR_REG_GPR, rm, &inputs[1])
+            != ARMITO_IR_SUCCESS)
+        return ARMITO_DECODER_IR_ERROR;
+
+    if (ArmitoIRValuesGet(result, &value)
+            != ARMITO_IR_SUCCESS ||
+        ArmitoIRTypesGet(value.type_id, &type)
+            != ARMITO_IR_SUCCESS)
+        return ARMITO_DECODER_IR_ERROR;
+
+    if (type.type_class != ARMITO_IR_CLASS_INT ||
+        type.bit_width != 64 ||
+        type.lane_count != 1 ||
+        type.is_pointer)
+        return ARMITO_DECODER_IR_ERROR;
+
+    ArmitoIRTypeID result_type = value.type_id;
+
+    for (unsigned i = 0; i < 2; ++i) {
+        if (ArmitoIRValuesGet(inputs[i], &value)
+                != ARMITO_IR_SUCCESS ||
+            value.type_id != result_type)
+            return ARMITO_DECODER_IR_ERROR;
+    }
+
+    if (ArmitoIROperationEmit(
+            kind,
+            result_type,
+            result,
+            inputs,
+            2,
+            &operation) != ARMITO_IR_SUCCESS)
+        return ARMITO_DECODER_IR_ERROR;
+
+    if (ArmitoIROperationSetSource(
+            operation,
+            (uint32_t)address,
+            encoding,
+            ARMITO_DECODER_INSTRUCTION_SIZE)
+            != ARMITO_IR_SUCCESS)
+        return ARMITO_DECODER_IR_ERROR;
+
+    *operations_emitted = 1;
+
+    return ARMITO_DECODER_SUCCESS;
+}
+
 ArmitoDecoderStatus AARCH64ToIR(
     const AARCH64Instruction *instruction,
     uint64_t address,
@@ -1221,6 +1371,16 @@ ArmitoDecoderStatus AARCH64ToIR(
         return ARMITO_DECODER_INVALID_ARGUMENT;
 
     *operations_emitted = 0;
+
+    ArmitoDecoderStatus scalar_status =
+        AARCH64ScalarRegisterToIR(
+            instruction, address, operations_emitted);
+
+    if (scalar_status !=
+        ARMITO_DECODER_UNSUPPORTED_INSTRUCTION)
+        return scalar_status;
+
+
 
     switch (instruction->opcode) {
     case AARCH64_OPCODE_PACIA:

@@ -1,5 +1,70 @@
 <!-- ARMITO-CONSOLIDATION-BEGIN -->
 
+# Current M3 Integration Priority
+
+**Baseline:** Armito v0.1.0-alpha
+**Release identity:** Architectural Foundation
+**Primary guest:** Apple M3 / T8122
+**Compatibility baseline:** Apple M2 / T8112
+**Guest ABI:** AArch64 / ARM64e
+**Initial host:** x86-64
+**Primary compiler:** GCC
+**Development policy:** macOS-first
+**Current priority:** C2 — Reference Semantic Execution
+
+| Stage | Objective | Status |
+|---|---|---|
+| B2.5 | EFI architectural infrastructure | Complete within current scope |
+| B3 | Universal IR infrastructure | Complete within current scope |
+| C1 | CPUToCPU foundation | Complete |
+| C2 | Reference semantic execution | Next |
+| C3 | TRANSMacHOST x86-64 backend | Pending |
+| C4 | Block translation and execution | Pending |
+| C5 | TRANSMacHOST JIT | Pending |
+| C6 | TRANSMacHOST AOT and persistent cache | Pending |
+| C7 | Adaptive optimization | Pending |
+| C8 | Multicore execution | Pending |
+
+The existing M3 architectural roadmap remains authoritative.
+These integration stages do not replace its architectural
+requirements or macOS functional closure criteria.
+
+## Current execution boundary
+
+    CPUToCPU_COMMUNICATION_BACKEND=READY
+    CPUToCPU_SEMANTIC_EXECUTION=PENDING
+    UIR_DECODER_BINDING=PENDING
+    UIR_CPUToCPU_BINDING=PENDING
+    UIR_SEMANTIC_EXECUTION=PENDING
+    GUEST_EXECUTION_AUTHORIZED=NO
+    APPLE_FIRMWARE_EXECUTION=PENDING
+    ARMITO_STATE=STANDBY
+
+CPUToCPU currently provides synchronous communication and
+read-only architectural state synchronization in the EFI adapter.
+
+Concurrent guest execution, complete decoder lowering,
+instruction semantics, translated execution and firmware
+authorization remain pending.
+
+The current implementation does not demonstrate:
+
+- Complete Apple M3 instruction execution.
+- Physical Apple silicon architectural equivalence.
+- Complete SPTM, TXM, SEP or LocalPolicy compatibility.
+- Runtime independence from EFI Boot Services.
+- APFS installation and update compatibility.
+- macOS BaseSystem, XNU or WindowServer execution.
+- GPU acceleration or Apple Intelligence functionality.
+
+No macOS application binary modifications are part of the
+approved development strategy.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+<details>
+<summary>Previous consolidation baseline</summary>
+
 ## Current execution priority
 
 The detailed M3-0005D checkpoints below remain valid historical
@@ -14,7 +79,8 @@ automatically close an EFI integration stage.
 
 See [BOOT-EFI.md](BOOT-EFI.md) for the current EFI boundary.
 
-<!-- ARMITO-CONSOLIDATION-END -->
+</details>
+
 
 ---
 
@@ -1611,3 +1677,22 @@ Passing message-passing tests does not establish exact
 ARM weak-memory equivalence.
 
 LLVM live invocations: 0.
+
+
+## Mandatory Apple Native Boot Graphics
+
+Native Apple boot graphics are a mandatory macOS boot
+acceptance criterion.
+
+See [APPLE-BOOT-GRAPHICS.md](APPLE-BOOT-GRAPHICS.md).
+
+- Original Apple firmware assets and rendering logic.
+- Original boot progress and display transitions.
+- Apple display interfaces and framebuffer continuity.
+- No synthetic logo or artificial progress indication.
+- No macOS software binary modification.
+
+Firmware resource discovery and extraction alone do not
+constitute successful native graphics execution.
+
+Final macOS boot closure requires native graphics validation.

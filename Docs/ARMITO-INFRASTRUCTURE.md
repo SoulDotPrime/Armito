@@ -1,3 +1,29 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+# Armito Infrastructure — Current Integration Boundary
+
+**Baseline:** Armito v0.1.0-alpha
+**Release identity:** Architectural Foundation
+**Primary guest:** Apple M3 / T8122
+**Compatibility baseline:** Apple M2 / T8112
+**Guest ABI:** AArch64 / ARM64e
+**Initial host:** x86-64
+**Primary compiler:** GCC
+**Development policy:** macOS-first
+**Current priority:** C2 — Reference Semantic Execution
+
+The approved storage design includes a dedicated Armito Infrastructure APFS volume inside the macOS APFS container.
+
+Firmware, runtime state, recovery and TRANSMacHOST persistent translation caches are intended to reside in that volume.
+
+APFS implementation, installer compatibility and safe update behavior remain unvalidated.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. The current baseline takes precedence.
+
 # Armito Infrastructure
 
 **Status:** Approved architecture; implementation pending.

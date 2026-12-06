@@ -1,3 +1,29 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+# GUESTSpecHOST — Current Integration Boundary
+
+**Baseline:** Armito v0.1.0-alpha
+**Release identity:** Architectural Foundation
+**Primary guest:** Apple M3 / T8122
+**Compatibility baseline:** Apple M2 / T8112
+**Guest ABI:** AArch64 / ARM64e
+**Initial host:** x86-64
+**Primary compiler:** GCC
+**Development policy:** macOS-first
+**Current priority:** C2 — Reference Semantic Execution
+
+Host capability discovery, guest specification and correlation infrastructure are present and connected to CPUToCPU.
+
+Persistent HostSpec.xml and M3Spec.xml generation, schema versioning and complete adaptive execution selection remain pending.
+
+Existing HOSTSpecGUEST source identifiers are preserved.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. The current baseline takes precedence.
+
 # GUESTSpecHOST
 
 **Status:** Approved architecture; migration pending.

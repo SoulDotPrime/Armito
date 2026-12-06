@@ -1,5 +1,34 @@
 <!-- ARMITO-CONSOLIDATION-BEGIN -->
 
+# Documentation Index — v0.1.0-alpha
+
+**Baseline:** Armito v0.1.0-alpha
+**Release identity:** Architectural Foundation
+**Primary guest:** Apple M3 / T8122
+**Compatibility baseline:** Apple M2 / T8112
+**Guest ABI:** AArch64 / ARM64e
+**Initial host:** x86-64
+**Primary compiler:** GCC
+**Development policy:** macOS-first
+**Current priority:** C2 — Reference Semantic Execution
+
+- [Master architecture](MASTER.md)
+- [Implementation status](STATUS.md)
+- [M3 roadmap](M3ROADMAP.md)
+- [CPUToCPU](CPUToCPU.md)
+- [TRANSMacHOST](TRANSMacHOST.md)
+- [Universal IR](IR.md)
+- [EFI architecture](BOOT-EFI.md)
+- [GUESTSpecHOST](GUESTSpecHOST.md)
+- [FIRMFixIMP](FIRMFixIMP.md)
+- [Infrastructure](ARMITO-INFRASTRUCTURE.md)
+- [Known limitations](FAILS.md)
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+<details>
+<summary>Previous consolidation baseline</summary>
+
 # Current Documentation Index
 
 | Document | Responsibility |
@@ -29,7 +58,8 @@ remain part of the documentation set.
 Start with MASTER.md and STATUS.md before selecting a new
 implementation task.
 
-<!-- ARMITO-CONSOLIDATION-END -->
+</details>
+
 
 ---
 

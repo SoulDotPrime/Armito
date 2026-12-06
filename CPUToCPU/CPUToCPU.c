@@ -209,11 +209,12 @@ ArmitoC2CStatus ArmitoC2CDispatch(
     }
 
     /*
-     * C1 permits communication queries only.
-     * Architectural operations remain disabled until
-     * real execution and platform backends are validated.
+     * Architectural dispatch remains fail-closed.
+     * Authorization alone does not replace backend
+     * registration, readiness or request validation.
      */
-    if (request->kind != ARMITO_C2C_REQUEST_SYNCHRONIZE)
+    if (request->kind != ARMITO_C2C_REQUEST_SYNCHRONIZE &&
+        !context->execution_authorized)
         return Finish(channel, response,
             ARMITO_C2C_DENIED);
 

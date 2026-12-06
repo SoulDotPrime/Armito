@@ -1,5 +1,58 @@
 <!-- ARMITO-CONSOLIDATION-BEGIN -->
 
+# Armito v0.1.0-alpha
+
+**Baseline:** Armito v0.1.0-alpha
+**Release identity:** Architectural Foundation
+**Primary guest:** Apple M3 / T8122
+**Compatibility baseline:** Apple M2 / T8112
+**Guest ABI:** AArch64 / ARM64e
+**Initial host:** x86-64
+**Primary compiler:** GCC
+**Development policy:** macOS-first
+**Current priority:** C2 — Reference Semantic Execution
+
+Armito is a modular, firmware-oriented, host-adaptive architecture translation and execution infrastructure.
+
+The current release establishes the integrated architectural foundation for future Apple Silicon macOS execution on non-Apple hardware.
+
+macOS execution is not yet supported.
+
+| Stage | Objective | Status |
+|---|---|---|
+| B2.5 | EFI architectural infrastructure | Complete within current scope |
+| B3 | Universal IR infrastructure | Complete within current scope |
+| C1 | CPUToCPU foundation | Complete |
+| C2 | Reference semantic execution | Next |
+| C3 | TRANSMacHOST x86-64 backend | Pending |
+| C4 | Block translation and execution | Pending |
+| C5 | TRANSMacHOST JIT | Pending |
+| C6 | TRANSMacHOST AOT and persistent cache | Pending |
+| C7 | Adaptive optimization | Pending |
+| C8 | Multicore execution | Pending |
+
+The existing M3 architectural roadmap remains authoritative.
+These integration stages do not replace its architectural
+requirements or macOS functional closure criteria.
+
+## Current documentation
+
+- [Implementation status](Docs/STATUS.md)
+- [Master architecture](Docs/MASTER.md)
+- [Apple M3 roadmap](Docs/M3ROADMAP.md)
+- [CPUToCPU](Docs/CPUToCPU.md)
+- [TRANSMacHOST](Docs/TRANSMacHOST.md)
+- [Universal IR](Docs/IR.md)
+- [EFI architecture](Docs/BOOT-EFI.md)
+- [GUESTSpecHOST](Docs/GUESTSpecHOST.md)
+- [FIRMFixIMP](Docs/FIRMFixIMP.md)
+- [Armito Infrastructure](Docs/ARMITO-INFRASTRUCTURE.md)
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+<details>
+<summary>Previous consolidation baseline</summary>
+
 ## Current Development Direction
 
 **Baseline:** v0.0.76
@@ -31,7 +84,8 @@ Current technical references:
 Universal architecture support remains a long-term objective.
 The immediate development path is macOS-first.
 
-<!-- ARMITO-CONSOLIDATION-END -->
+</details>
+
 
 ---
 

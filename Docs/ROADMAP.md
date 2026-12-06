@@ -1,5 +1,39 @@
 <!-- ARMITO-CONSOLIDATION-BEGIN -->
 
+# Current Integration Roadmap
+
+**Baseline:** Armito v0.1.0-alpha
+**Release identity:** Architectural Foundation
+**Primary guest:** Apple M3 / T8122
+**Compatibility baseline:** Apple M2 / T8112
+**Guest ABI:** AArch64 / ARM64e
+**Initial host:** x86-64
+**Primary compiler:** GCC
+**Development policy:** macOS-first
+**Current priority:** C2 — Reference Semantic Execution
+
+| Stage | Objective | Status |
+|---|---|---|
+| B2.5 | EFI architectural infrastructure | Complete within current scope |
+| B3 | Universal IR infrastructure | Complete within current scope |
+| C1 | CPUToCPU foundation | Complete |
+| C2 | Reference semantic execution | Next |
+| C3 | TRANSMacHOST x86-64 backend | Pending |
+| C4 | Block translation and execution | Pending |
+| C5 | TRANSMacHOST JIT | Pending |
+| C6 | TRANSMacHOST AOT and persistent cache | Pending |
+| C7 | Adaptive optimization | Pending |
+| C8 | Multicore execution | Pending |
+
+The existing M3 architectural roadmap remains authoritative.
+These integration stages do not replace its architectural
+requirements or macOS functional closure criteria.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+<details>
+<summary>Previous consolidation baseline</summary>
+
 ## Current roadmap policy
 
 The universal roadmap is retained as the long-term development plan.
@@ -17,7 +51,8 @@ Current sequence:
 
 See [MASTER.md](MASTER.md) for current priorities.
 
-<!-- ARMITO-CONSOLIDATION-END -->
+</details>
+
 
 ---
 
@@ -765,3 +800,22 @@ PARTIAL documentado. **Apple M2** 648 estrito/1313 C; 1435; 408/412; 132/601;
 **3.6** não iniciado. **Antes de execução-semântica:** 3.6 (execução, MMU/TLB,
 PAC crypto, exception delivery, deferrals GCS/atomics/MOPS, backlog, research
 proprietário); não declarado execution-ready.
+
+
+## Mandatory Apple Native Boot Graphics
+
+Native Apple boot graphics are a mandatory macOS boot
+acceptance criterion.
+
+See [APPLE-BOOT-GRAPHICS.md](APPLE-BOOT-GRAPHICS.md).
+
+- Original Apple firmware assets and rendering logic.
+- Original boot progress and display transitions.
+- Apple display interfaces and framebuffer continuity.
+- No synthetic logo or artificial progress indication.
+- No macOS software binary modification.
+
+Firmware resource discovery and extraction alone do not
+constitute successful native graphics execution.
+
+Final macOS boot closure requires native graphics validation.

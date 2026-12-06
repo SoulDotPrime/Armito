@@ -1,0 +1,16 @@
+#ifndef ARMITO_AARCH64_BITFIELD_EXECUTION_H
+#define ARMITO_AARCH64_BITFIELD_EXECUTION_H
+
+#include "AARCH64CPUState.h"
+
+typedef enum {
+    AARCH64_BITFIELD_OK=0,
+    AARCH64_BITFIELD_INVALID,
+    AARCH64_BITFIELD_UNSUPPORTED
+} AARCH64BitfieldStatus;
+
+AARCH64BitfieldStatus AARCH64BitfieldExecute(
+    AARCH64CPUState *cpu,
+    uint32_t encoding);
+
+#endif

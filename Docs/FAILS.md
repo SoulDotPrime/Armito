@@ -1,5 +1,53 @@
 <!-- ARMITO-CONSOLIDATION-BEGIN -->
 
+# Current Known Limitations
+
+**Baseline:** Armito v0.1.0-alpha
+**Release identity:** Architectural Foundation
+**Primary guest:** Apple M3 / T8122
+**Compatibility baseline:** Apple M2 / T8112
+**Guest ABI:** AArch64 / ARM64e
+**Initial host:** x86-64
+**Primary compiler:** GCC
+**Development policy:** macOS-first
+**Current priority:** C2 — Reference Semantic Execution
+
+## Current execution boundary
+
+    CPUToCPU_COMMUNICATION_BACKEND=READY
+    CPUToCPU_SEMANTIC_EXECUTION=PENDING
+    UIR_DECODER_BINDING=PENDING
+    UIR_CPUToCPU_BINDING=PENDING
+    UIR_SEMANTIC_EXECUTION=PENDING
+    GUEST_EXECUTION_AUTHORIZED=NO
+    APPLE_FIRMWARE_EXECUTION=PENDING
+    ARMITO_STATE=STANDBY
+
+CPUToCPU currently provides synchronous communication and
+read-only architectural state synchronization in the EFI adapter.
+
+Concurrent guest execution, complete decoder lowering,
+instruction semantics, translated execution and firmware
+authorization remain pending.
+
+The current implementation does not demonstrate:
+
+- Complete Apple M3 instruction execution.
+- Physical Apple silicon architectural equivalence.
+- Complete SPTM, TXM, SEP or LocalPolicy compatibility.
+- Runtime independence from EFI Boot Services.
+- APFS installation and update compatibility.
+- macOS BaseSystem, XNU or WindowServer execution.
+- GPU acceleration or Apple Intelligence functionality.
+
+No macOS application binary modifications are part of the
+approved development strategy.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+<details>
+<summary>Previous consolidation baseline</summary>
+
 ## Current known implementation blockers
 
 - AppleAIC EFI integration remains pending.
@@ -15,7 +63,8 @@ runtime failures.
 
 Historical failures and their resolutions remain preserved.
 
-<!-- ARMITO-CONSOLIDATION-END -->
+</details>
+
 
 ---
 
