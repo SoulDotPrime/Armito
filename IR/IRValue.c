@@ -1,4 +1,5 @@
 #include "Includes/IRValue.h"
+#include "Includes/IRContext.h"
 #include "Includes/IRTypeset.h"
 
 static ArmitoIRValue ir_value_table[ARMITO_IR_MAX_VALUES];
@@ -143,4 +144,185 @@ ArmitoIRStatus ArmitoIRValuesSetMemory(
 uint32_t ArmitoIRValuesCount(void)
 {
     return ir_value_total;
+}
+
+ArmitoIRStatus ArmitoIRContextValuesReset(
+    ArmitoIRContext *context
+)
+{
+
+    ArmitoIRStatus context_status = ArmitoIRContextCheck(context);
+
+    if (context_status != ARMITO_IR_SUCCESS)
+        return context_status;
+
+    if (context->state != ARMITO_IR_READY &&
+        context->state != ARMITO_IR_EMITTING)
+        return ARMITO_IR_INVALID_STATE;
+
+    uint32_t i;
+
+    for (i = 0; i < ARMITO_IR_MAX_VALUES; i++) {
+        context->values[i].id = ARMITO_IR_VALUE_INVALID;
+        context->values[i].kind = ARMITO_IR_VALUE_VIRTUAL_REGISTER;
+        context->values[i].type_id = ARMITO_IR_TYPE_INVALID;
+        context->values[i].role = 0;
+        context->values[i].reg_index = 0;
+        context->values[i].flags_role = 0;
+        context->values[i].immediate = 0;
+        context->values[i].memory_kind = ARMITO_IR_MEM_NONE;
+        context->values[i].address = ARMITO_IR_VALUE_INVALID;
+        context->values[i].address_offset = 0;
+        context->values[i].displacement = 0;
+        context->values[i].source_name[0] = '\0';
+    }
+
+    context->value_count = 0;
+
+    return ARMITO_IR_SUCCESS;
+}
+
+ArmitoIRStatus ArmitoIRContextValuesDeclare(
+    ArmitoIRContext *context,
+    ArmitoIRValueKind kind,
+    ArmitoIRTypeID type_id,
+    const char *name,
+    ArmitoIRValueID *value_id
+)
+{
+
+    ArmitoIRStatus context_status = ArmitoIRContextCheck(context);
+
+    if (context_status != ARMITO_IR_SUCCESS)
+        return context_status;
+
+    if (context->state != ARMITO_IR_READY &&
+        context->state != ARMITO_IR_EMITTING)
+        return ARMITO_IR_INVALID_STATE;
+
+    ArmitoIRValue *value;
+
+    if (value_id == NULL)
+        return ARMITO_IR_INVALID_ARGUMENT;
+
+    *value_id = ARMITO_IR_VALUE_INVALID;
+
+    if (context->value_count >= ARMITO_IR_MAX_VALUES)
+        return ARMITO_IR_OUT_OF_RESOURCES;
+
+    if (type_id != ARMITO_IR_TYPE_INVALID && type_id > ArmitoIRContextTypesCount(context))
+        return ARMITO_IR_OUT_OF_RANGE;
+
+    value = &context->values[context->value_count];
+    value->id = context->value_count + 1;
+    value->kind = kind;
+    value->type_id = type_id;
+    IRValueCopyName(value->source_name, name);
+
+    context->value_count++;
+
+    *value_id = value->id;
+
+    return ARMITO_IR_SUCCESS;
+}
+
+ArmitoIRStatus ArmitoIRContextValuesGet(
+    const ArmitoIRContext *context,
+    ArmitoIRValueID value_id, ArmitoIRValue *value
+)
+{
+
+    ArmitoIRStatus context_status = ArmitoIRContextCheck(context);
+
+    if (context_status != ARMITO_IR_SUCCESS)
+        return context_status;
+
+    if (value == NULL)
+        return ARMITO_IR_INVALID_ARGUMENT;
+
+    if (value_id == ARMITO_IR_VALUE_INVALID || value_id > context->value_count)
+        return ARMITO_IR_OUT_OF_RANGE;
+
+    *value = context->values[value_id - 1];
+
+    return ARMITO_IR_SUCCESS;
+}
+
+ArmitoIRStatus ArmitoIRContextValuesSetImmediate(
+    ArmitoIRContext *context,
+    ArmitoIRValueID value_id,
+    uint64_t immediate
+)
+{
+
+    ArmitoIRStatus context_status = ArmitoIRContextCheck(context);
+
+    if (context_status != ARMITO_IR_SUCCESS)
+        return context_status;
+
+    if (context->state != ARMITO_IR_READY &&
+        context->state != ARMITO_IR_EMITTING)
+        return ARMITO_IR_INVALID_STATE;
+
+    if (value_id == ARMITO_IR_VALUE_INVALID || value_id > context->value_count)
+        return ARMITO_IR_OUT_OF_RANGE;
+
+    if (context->values[value_id - 1].kind != ARMITO_IR_VALUE_IMMEDIATE)
+        return ARMITO_IR_INVALID_STATE;
+
+    context->values[value_id - 1].immediate = immediate;
+
+    return ARMITO_IR_SUCCESS;
+}
+
+ArmitoIRStatus ArmitoIRContextValuesSetMemory(
+    ArmitoIRContext *context,
+    ArmitoIRValueID value_id,
+    ArmitoIRMemoryKind memory_kind,
+    ArmitoIRValueID address,
+    int64_t displacement
+)
+{
+
+    ArmitoIRStatus context_status = ArmitoIRContextCheck(context);
+
+    if (context_status != ARMITO_IR_SUCCESS)
+        return context_status;
+
+    if (context->state != ARMITO_IR_READY &&
+        context->state != ARMITO_IR_EMITTING)
+        return ARMITO_IR_INVALID_STATE;
+
+    ArmitoIRValue *value;
+
+    if (value_id == ARMITO_IR_VALUE_INVALID || value_id > context->value_count)
+        return ARMITO_IR_OUT_OF_RANGE;
+
+    if (memory_kind == ARMITO_IR_MEM_NONE)
+        return ARMITO_IR_INVALID_ARGUMENT;
+
+    if (address == ARMITO_IR_VALUE_INVALID || address > context->value_count)
+        return ARMITO_IR_OUT_OF_RANGE;
+
+    value = &context->values[value_id - 1];
+
+    if (value->kind != ARMITO_IR_VALUE_MEMORY)
+        return ARMITO_IR_INVALID_STATE;
+
+    value->memory_kind = memory_kind;
+    value->address = address;
+    value->displacement = displacement;
+
+    return ARMITO_IR_SUCCESS;
+}
+
+uint32_t ArmitoIRContextValuesCount(
+    const ArmitoIRContext *context
+)
+{
+
+    if (ArmitoIRContextCheck(context) != ARMITO_IR_SUCCESS)
+        return 0;
+
+    return context->value_count;
 }

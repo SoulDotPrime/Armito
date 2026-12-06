@@ -1,4 +1,5 @@
 #include "Includes/IROperation.h"
+#include "Includes/IRContext.h"
 #include "Includes/IRValue.h"
 #include "Includes/IRTypeset.h"
 
@@ -316,4 +317,355 @@ const char *ArmitoIROperationName(ArmitoIROperationKind kind)
         return "invalid";
 
     return ir_operation_name_table[kind];
+}
+
+ArmitoIRStatus ArmitoIRContextOperationsReset(
+    ArmitoIRContext *context
+)
+{
+
+    ArmitoIRStatus context_status = ArmitoIRContextCheck(context);
+
+    if (context_status != ARMITO_IR_SUCCESS)
+        return context_status;
+
+    if (context->state != ARMITO_IR_READY &&
+        context->state != ARMITO_IR_EMITTING)
+        return ARMITO_IR_INVALID_STATE;
+
+    uint32_t i;
+    uint32_t j;
+
+    for (i = 0; i < ARMITO_IR_MAX_OPERATIONS; i++) {
+        context->operations[i].id = 0;
+        context->operations[i].kind = ARMITO_IR_OP_NOP;
+        context->operations[i].result_type = ARMITO_IR_TYPE_INVALID;
+        context->operations[i].result = ARMITO_IR_VALUE_INVALID;
+
+        for (j = 0; j < ARMITO_IR_MAX_INPUTS; j++)
+            context->operations[i].inputs[j] = ARMITO_IR_VALUE_INVALID;
+
+        context->operations[i].input_count = 0;
+        context->operations[i].flag_mask = 0;
+        context->operations[i].target = ARMITO_IR_LABEL_INVALID;
+        context->operations[i].target_false = ARMITO_IR_LABEL_INVALID;
+        context->operations[i].source_offset = 0;
+        context->operations[i].source_encoding = 0;
+        context->operations[i].source_length = 0;
+        context->operations[i].aux = 0;
+        context->operations[i].pointer_auth_key = ARMITO_IR_PAC_KEY_INVALID;
+        context->operations[i].pointer_auth_flags = 0;
+        context->operations[i].pointer_auth_discriminator = 0;
+        context->operations[i].has_effect_register = 0;
+        context->operations[i].effect_register_class = ARMITO_IR_REG_GPR;
+        context->operations[i].effect_register_index = 0;
+    }
+
+    context->operation_count = 0;
+
+    return ARMITO_IR_SUCCESS;
+}
+
+ArmitoIRStatus ArmitoIRContextOperationEmit(
+    ArmitoIRContext *context,
+    ArmitoIROperationKind kind,
+    ArmitoIRTypeID result_type,
+    ArmitoIRValueID result,
+    const ArmitoIRValueID *inputs,
+    uint8_t input_count,
+    ArmitoIROperationID *operation_id
+)
+{
+
+    ArmitoIRStatus context_status = ArmitoIRContextCheck(context);
+
+    if (context_status != ARMITO_IR_SUCCESS)
+        return context_status;
+
+    if (context->state != ARMITO_IR_READY &&
+        context->state != ARMITO_IR_EMITTING)
+        return ARMITO_IR_INVALID_STATE;
+
+    ArmitoIROperation *operation;
+    uint8_t i;
+
+    if (operation_id == NULL)
+        return ARMITO_IR_INVALID_ARGUMENT;
+
+    *operation_id = 0;
+
+    if (kind > ARMITO_IR_OP_PAC_AUTHENTICATION_FAILURE)
+        return ARMITO_IR_INVALID_ARGUMENT;
+
+    if (input_count > ARMITO_IR_MAX_INPUTS)
+        return ARMITO_IR_INVALID_ARGUMENT;
+
+    if (input_count > 0 && inputs == NULL)
+        return ARMITO_IR_INVALID_ARGUMENT;
+
+    if (context->operation_count >= ARMITO_IR_MAX_OPERATIONS)
+        return ARMITO_IR_OUT_OF_RESOURCES;
+
+    if (result != ARMITO_IR_VALUE_INVALID && result > ArmitoIRContextValuesCount(context))
+        return ARMITO_IR_OUT_OF_RANGE;
+
+    if (result_type != ARMITO_IR_TYPE_INVALID &&
+        result_type > ArmitoIRContextTypesCount(context))
+        return ARMITO_IR_OUT_OF_RANGE;
+
+    for (i = 0; i < input_count; i++) {
+        if (inputs[i] == ARMITO_IR_VALUE_INVALID ||
+            inputs[i] > ArmitoIRContextValuesCount(context))
+            return ARMITO_IR_OUT_OF_RANGE;
+    }
+
+    operation = &context->operations[context->operation_count];
+    operation->id = context->operation_count + 1;
+    operation->kind = kind;
+    operation->result_type = result_type;
+    operation->result = result;
+    operation->input_count = input_count;
+    operation->pointer_auth_key = ARMITO_IR_PAC_KEY_INVALID;
+    operation->pointer_auth_flags = 0;
+    operation->pointer_auth_discriminator = 0;
+    operation->has_effect_register = 0;
+    operation->effect_register_class = ARMITO_IR_REG_GPR;
+    operation->effect_register_index = 0;
+
+    for (i = 0; i < input_count; i++)
+        operation->inputs[i] = inputs[i];
+
+    context->operation_count++;
+
+    *operation_id = operation->id;
+
+    context->state = ARMITO_IR_EMITTING;
+
+    return ARMITO_IR_SUCCESS;
+}
+
+ArmitoIRStatus ArmitoIRContextOperationSetFlags(
+    ArmitoIRContext *context,
+    ArmitoIROperationID operation_id,
+    uint8_t flag_mask
+)
+{
+
+    ArmitoIRStatus context_status = ArmitoIRContextCheck(context);
+
+    if (context_status != ARMITO_IR_SUCCESS)
+        return context_status;
+
+    if (context->state != ARMITO_IR_READY &&
+        context->state != ARMITO_IR_EMITTING)
+        return ARMITO_IR_INVALID_STATE;
+
+    if (operation_id == 0 || operation_id > context->operation_count)
+        return ARMITO_IR_OUT_OF_RANGE;
+
+    if ((flag_mask & ~(uint8_t)0x0F) != 0)
+        return ARMITO_IR_INVALID_ARGUMENT;
+
+    context->operations[operation_id - 1].flag_mask = flag_mask;
+
+    return ARMITO_IR_SUCCESS;
+}
+
+ArmitoIRStatus ArmitoIRContextOperationSetTarget(
+    ArmitoIRContext *context,
+    ArmitoIROperationID operation_id,
+    ArmitoIRLabelID target,
+    ArmitoIRLabelID target_false
+)
+{
+
+    ArmitoIRStatus context_status = ArmitoIRContextCheck(context);
+
+    if (context_status != ARMITO_IR_SUCCESS)
+        return context_status;
+
+    if (context->state != ARMITO_IR_READY &&
+        context->state != ARMITO_IR_EMITTING)
+        return ARMITO_IR_INVALID_STATE;
+
+    if (operation_id == 0 || operation_id > context->operation_count)
+        return ARMITO_IR_OUT_OF_RANGE;
+
+    context->operations[operation_id - 1].target = target;
+    context->operations[operation_id - 1].target_false = target_false;
+
+    return ARMITO_IR_SUCCESS;
+}
+
+ArmitoIRStatus ArmitoIRContextOperationSetSource(
+    ArmitoIRContext *context,
+    ArmitoIROperationID operation_id,
+    uint32_t source_offset,
+    uint32_t source_encoding,
+    uint32_t source_length
+)
+{
+
+    ArmitoIRStatus context_status = ArmitoIRContextCheck(context);
+
+    if (context_status != ARMITO_IR_SUCCESS)
+        return context_status;
+
+    if (context->state != ARMITO_IR_READY &&
+        context->state != ARMITO_IR_EMITTING)
+        return ARMITO_IR_INVALID_STATE;
+
+    if (operation_id == 0 || operation_id > context->operation_count)
+        return ARMITO_IR_OUT_OF_RANGE;
+
+    if (source_length > ARMITO_IR_MAX_SOURCE_BYTES)
+        return ARMITO_IR_OUT_OF_RANGE;
+
+    context->operations[operation_id - 1].source_offset = source_offset;
+    context->operations[operation_id - 1].source_encoding = source_encoding;
+    context->operations[operation_id - 1].source_length = source_length;
+
+    return ARMITO_IR_SUCCESS;
+}
+
+ArmitoIRStatus ArmitoIRContextOperationSetAux(
+    ArmitoIRContext *context,
+    ArmitoIROperationID operation_id,
+    uint16_t aux
+)
+{
+
+    ArmitoIRStatus context_status = ArmitoIRContextCheck(context);
+
+    if (context_status != ARMITO_IR_SUCCESS)
+        return context_status;
+
+    if (context->state != ARMITO_IR_READY &&
+        context->state != ARMITO_IR_EMITTING)
+        return ARMITO_IR_INVALID_STATE;
+
+    if (operation_id == 0 || operation_id > context->operation_count)
+        return ARMITO_IR_OUT_OF_RANGE;
+
+    context->operations[operation_id - 1].aux = aux;
+
+    return ARMITO_IR_SUCCESS;
+}
+
+ArmitoIRStatus ArmitoIRContextOperationSetPointerAuth(
+    ArmitoIRContext *context,
+    ArmitoIROperationID operation_id,
+    ArmitoIRPointerAuthKey key,
+    uint8_t flags,
+    uint16_t discriminator
+)
+{
+
+    ArmitoIRStatus context_status = ArmitoIRContextCheck(context);
+
+    if (context_status != ARMITO_IR_SUCCESS)
+        return context_status;
+
+    if (context->state != ARMITO_IR_READY &&
+        context->state != ARMITO_IR_EMITTING)
+        return ARMITO_IR_INVALID_STATE;
+
+    ArmitoIROperation *operation;
+
+    if (operation_id == 0 || operation_id > context->operation_count)
+        return ARMITO_IR_OUT_OF_RANGE;
+
+    operation = &context->operations[operation_id - 1];
+    if (operation->kind < ARMITO_IR_OP_PAC_SIGN ||
+        operation->kind > ARMITO_IR_OP_PAC_AUTHENTICATION_FAILURE)
+        return ARMITO_IR_INVALID_STATE;
+
+    if ((uint32_t)key > (uint32_t)ARMITO_IR_PAC_KEY_DB)
+        return ARMITO_IR_INVALID_ARGUMENT;
+
+    if ((flags & (uint8_t)~0x1Fu) != 0)
+        return ARMITO_IR_INVALID_ARGUMENT;
+
+    operation->pointer_auth_key = (uint8_t)key;
+    operation->pointer_auth_flags = flags;
+    operation->pointer_auth_discriminator = discriminator;
+
+    return ARMITO_IR_SUCCESS;
+}
+
+ArmitoIRStatus ArmitoIRContextOperationSetEffectRegister(
+    ArmitoIRContext *context,
+    ArmitoIROperationID operation_id,
+    ArmitoIRRegisterClass reg_class,
+    uint8_t index
+)
+{
+
+    ArmitoIRStatus context_status = ArmitoIRContextCheck(context);
+
+    if (context_status != ARMITO_IR_SUCCESS)
+        return context_status;
+
+    if (context->state != ARMITO_IR_READY &&
+        context->state != ARMITO_IR_EMITTING)
+        return ARMITO_IR_INVALID_STATE;
+
+    ArmitoIROperation *operation;
+
+    if (operation_id == 0 || operation_id > context->operation_count)
+        return ARMITO_IR_OUT_OF_RANGE;
+
+    operation = &context->operations[operation_id - 1];
+    if (operation->kind < ARMITO_IR_OP_PAC_SIGN ||
+        operation->kind > ARMITO_IR_OP_PAC_AUTHENTICATION_FAILURE)
+        return ARMITO_IR_INVALID_STATE;
+
+    if (reg_class > ARMITO_IR_REG_STACK_POINTER)
+        return ARMITO_IR_INVALID_ARGUMENT;
+
+    if ((reg_class == ARMITO_IR_REG_GPR && index >= 31u) ||
+        (reg_class == ARMITO_IR_REG_VECTOR && index >= 32u) ||
+        (reg_class == ARMITO_IR_REG_FLAGS && index != 0u) ||
+        (reg_class == ARMITO_IR_REG_PC && index != 0u) ||
+        (reg_class == ARMITO_IR_REG_STACK_POINTER && index != 31u))
+        return ARMITO_IR_OUT_OF_RANGE;
+
+    operation->has_effect_register = 1;
+    operation->effect_register_class = (uint8_t)reg_class;
+    operation->effect_register_index = index;
+    return ARMITO_IR_SUCCESS;
+}
+
+ArmitoIRStatus ArmitoIRContextOperationGet(
+    const ArmitoIRContext *context,
+    ArmitoIROperationID operation_id,
+    ArmitoIROperation *operation
+)
+{
+
+    ArmitoIRStatus context_status = ArmitoIRContextCheck(context);
+
+    if (context_status != ARMITO_IR_SUCCESS)
+        return context_status;
+
+    if (operation == NULL)
+        return ARMITO_IR_INVALID_ARGUMENT;
+
+    if (operation_id == 0 || operation_id > context->operation_count)
+        return ARMITO_IR_OUT_OF_RANGE;
+
+    *operation = context->operations[operation_id - 1];
+
+    return ARMITO_IR_SUCCESS;
+}
+
+uint32_t ArmitoIRContextOperationsCount(
+    const ArmitoIRContext *context
+)
+{
+
+    if (ArmitoIRContextCheck(context) != ARMITO_IR_SUCCESS)
+        return 0;
+
+    return context->operation_count;
 }

@@ -11,6 +11,8 @@
 #include "GuestMMU.h"
 #include "GuestAIC.h"
 #include "GuestTimer.h"
+#include "GuestUIR.h"
+#include "GuestCPUToCPU.h"
 
 static ARMITO_HOST_CLOCK_EFI RuntimeHostClock;
 static ARMITO_GUEST_TIMER RuntimeGuestTimer;
@@ -23,6 +25,7 @@ static ARMITO_EXECUTION_PLAN ExecutionPlan;
 static ARMITO_GUEST_MEMORY GuestMemory;
 static ARMITO_GUEST_MEMORY_BUS GuestBus;
 static ARMITO_GUEST_CPU_STATE GuestCPUState;
+static ARMITO_GUEST_CPU_TO_CPU CPUToCPU;
 static ARMITO_GUEST_MMU GuestMMU;
 static ARMITO_GUEST_AIC GuestAIC;
 
@@ -599,6 +602,46 @@ ArmitoExecutionPlanPrint(&ExecutionPlan);
 
 
         Print(L"ADAPTIVE_EXECUTION_PLAN=READY\r\n");
+    }
+
+
+    {
+        EFI_STATUS UIRStatus = ArmitoGuestUIRSelfTest();
+
+        Print(
+            L"UIR_RUNTIME_SELFTEST=%s\r\n",
+            EFI_ERROR(UIRStatus) ? L"FAIL" : L"PASS"
+        );
+
+        Print(L"UIR_DECODER_BINDING=PENDING\r\n");
+        Print(L"UIR_SEMANTIC_EXECUTION=PENDING\r\n");
+        Print(L"UIR_CPUToCPU_BINDING=PENDING\r\n");
+        Print(L"UIR_GUEST_EXECUTION_AUTHORIZED=NO\r\n");
+    }
+
+
+    {
+        EFI_STATUS C2CStatus =
+            ArmitoGuestCPUToCPUInitialize(
+                &CPUToCPU,
+                &HostSpec,
+                &GuestSpec,
+                &Matrix,
+                &ExecutionPlan,
+                &GuestCPUState
+            );
+
+        if (!EFI_ERROR(C2CStatus))
+            C2CStatus = ArmitoGuestCPUToCPUSelfTest(
+                &CPUToCPU
+            );
+
+        Print(L"CPUToCPU_RUNTIME_SELFTEST=%s\r\n",
+            EFI_ERROR(C2CStatus) ? L"FAIL" : L"PASS");
+
+        if (EFI_ERROR(C2CStatus))
+            Print(L"CPUToCPU_RUNTIME_STATUS=%r\r\n",
+                C2CStatus);
     }
 
     Print(L"APPLE_FIRMWARE_EXECUTION=PENDING\r\n");

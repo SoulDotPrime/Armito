@@ -20,7 +20,7 @@ CORE_SRC := \
 
 IR_SRC := \
     IR/IR.c \
-    IR/IRTypeset.c \
+    IR/IRContext.c IR/IRTypeset.c \
     IR/IRValue.c \
     IR/IROperation.c \
     IR/IRBlock.c \
