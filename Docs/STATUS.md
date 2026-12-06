@@ -1,3 +1,74 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+# Current Implementation Status — v0.0.76
+
+This status supersedes older implementation summaries below.
+
+| Component | Implementation | EFI integration |
+|---|---|---|
+| BOOTX64.EFI | Present | Present |
+| Armito.efi | Present | Present |
+| HOSTSpecGUEST | Present | Present |
+| GuestSpec | Present | Present |
+| CorrelationMatrix | Present | Present |
+| ExecutionPlan | Present | Present |
+| GuestMemory | Present | Present |
+| MemoryBus | Present | Present |
+| GuestCPUState | Present | Present |
+| AppleMMU | Present | Present |
+| AppleSMP | Present | Present |
+| AppleFastIPI | Present | Present |
+| AppleSysReg catalog | Present | Catalog available |
+| AppleSysReg runtime | Partial | Pending |
+| AppleAIC | Present | Pending |
+| AppleTimer | Requires reconciliation | Pending |
+| AArch64 Decoder | Present | Pending |
+| AppleAMX decoding | Present | Pending |
+| UniversalIR | Present, partial lowering | Pending |
+| x86-64 execution backend | Pending | Pending |
+| CPUToCPU | Planned | Pending |
+| FIRMFixIMP | Planned | Pending |
+| Armito Infrastructure | Planned | Pending |
+| macOS BaseSystem | Not demonstrated | Blocked |
+| Installed macOS | Not demonstrated | Blocked |
+
+## Published EFI source baseline
+
+The current EFI build includes guest RAM, MemoryBus, CPU state,
+MMU, SMP and FastIPI infrastructure.
+
+The execution plan defines 30 dependency nodes.
+
+The source contains initialization and self-test paths, but this
+documentation update does not independently execute those tests.
+
+The EFI entry reports:
+
+    APPLE_FIRMWARE_EXECUTION=PENDING
+    ARMITO_STATE=STANDBY
+
+## Latest detailed architectural checkpoint
+
+M3-0005D.7E — Concurrent memory message passing.
+
+The roadmap records two million messages and four million worker
+iterations per validation campaign.
+
+Conservative host ordering does not establish exact ARM weak-memory
+equivalence.
+
+## Immediate next implementation
+
+B2.5.6 — AppleAIC EFI Integration.
+
+No guest firmware execution is authorized by this documentation update.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # Fase 3.5.2 — Security-relevant instructions (em andamento, 2026-11-28)
 
 22 formas-alvo (9 exception, 4 ldst_pac, 2 addsub_immtags e 7 operações

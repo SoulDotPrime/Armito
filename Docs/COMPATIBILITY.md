@@ -1,3 +1,27 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+## Current compatibility direction
+
+Compatibility must support native, translated, emulated and hybrid
+execution strategies according to host and guest capabilities.
+
+CPUToCPU is the approved future CPU execution subsystem.
+
+The initial x86-64 backend must support capability-based fallback
+without assuming AVX2 availability.
+
+APPLEGPUToGPU, ANEToGPU and ANEEMU remain future subsystem
+directions. Their presence in the architecture does not imply
+working hardware acceleration.
+
+See [CPUToCPU.md](CPUToCPU.md).
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # Compatibilidade final de controle — 3.3.3 (2026-11-26)
 
 `control_flow_comprehensive_validation.py`/`.csv`: 634 linhas, SHA-256

@@ -1,3 +1,26 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+## Current decoder policy
+
+Retain the universal AArch64 catalog and existing Apple-specific
+extensions.
+
+Prioritize forms required by the Apple M3 macOS execution path.
+
+Catalog presence, successful decoding, operand extraction,
+UniversalIR lowering and semantic execution are separate states.
+
+Apple AMX recognition does not establish AMX execution.
+
+Do not expand unrelated universal coverage at the expense of
+the current macOS critical path.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # AArch64 Decoder
 
 Status: partial implementation. The decoder uses a byte-buffer source and

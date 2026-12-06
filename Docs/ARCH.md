@@ -1,3 +1,30 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+## Current architectural integration
+
+The project now includes an EFI bootstrap and adaptive guest
+preparation infrastructure.
+
+The existing HOSTSpecGUEST, GuestSpec, CorrelationMatrix and
+ExecutionPlan form the foundation of the future GUESTSpecHOST
+subsystem.
+
+UniversalIR remains the architecture-independent semantic layer.
+
+CPUToCPU, FIRMFixIMP and Armito Infrastructure are approved future
+architectural components, not completed implementations.
+
+See [BOOT-EFI.md](BOOT-EFI.md),
+[GUESTSpecHOST.md](GUESTSpecHOST.md),
+[CPUToCPU.md](CPUToCPU.md) and
+[ARMITO-INFRASTRUCTURE.md](ARMITO-INFRASTRUCTURE.md).
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # Auditoria final de controle de fluxo — Fase 3.3.3
 
 As 76 formas publicadas no Arm AARCHMRS (49 convencionais, 16 autenticadas,

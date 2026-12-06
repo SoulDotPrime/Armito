@@ -1,3 +1,26 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+## Current Core integration boundary
+
+The Core remains the intended central orchestration authority.
+
+The EFI entry currently prepares host discovery, guest
+specification, correlation, execution planning and guest
+architectural resources.
+
+The existence of this EFI path does not establish that all
+historical Core lifecycle, scheduler, IPC and diagnostic
+contracts are integrated into Armito.efi.
+
+Future integration must preserve existing Core contracts and
+avoid duplicate orchestration authorities.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # Core
 
 ## 1. Papel do Core

@@ -1,3 +1,42 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+## Current Development Direction
+
+**Baseline:** v0.0.76
+**Primary target:** Apple M3 / T8122
+**Initial host:** x86-64
+**Current priority:** AppleAIC EFI integration
+
+Armito is a modular, firmware-oriented, host-adaptive architecture
+translation and execution infrastructure.
+
+The current source includes an EFI bootstrap, hardware capability
+discovery, guest specification, adaptive execution planning and
+guest architectural preparation.
+
+macOS firmware execution and full operating-system boot are not
+yet demonstrated.
+
+Current technical references:
+
+- [Master development direction](Docs/MASTER.md)
+- [Implementation status](Docs/STATUS.md)
+- [Apple M3 roadmap](Docs/M3ROADMAP.md)
+- [EFI architecture](Docs/BOOT-EFI.md)
+- [CPUToCPU](Docs/CPUToCPU.md)
+- [GUESTSpecHOST](Docs/GUESTSpecHOST.md)
+- [FIRMFixIMP](Docs/FIRMFixIMP.md)
+- [Armito Infrastructure](Docs/ARMITO-INFRASTRUCTURE.md)
+
+Universal architecture support remains a long-term objective.
+The immediate development path is macOS-first.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # Armito
 
 Armito is a modular project for translating and preparing operations across processor architectures. Its current foundations include an AArch64 decoder, a universal intermediate representation, CPU state models, and a Core lifecycle that coordinates modules.

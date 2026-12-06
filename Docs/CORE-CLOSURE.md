@@ -1,3 +1,21 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+## Historical closure scope
+
+The closure evidence below applies to the original Core
+implementation and its recorded validation environment.
+
+It must not be interpreted as closure of the current EFI
+architecture, CPUToCPU or macOS execution path.
+
+Historical test results are retained without modification.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # Relatório de fechamento do Core — 25/11/2026
 
 **Repositório:** SoulDotPrime/Armito

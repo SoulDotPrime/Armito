@@ -1,3 +1,22 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+## Historical reconciliation policy
+
+The reconciliation below preserves the original Apple M2
+coverage accounting.
+
+Do not combine its denominators with newer M3 candidate
+catalogs or semantic execution measurements.
+
+Future coverage reports must identify architecture, catalog
+version, denominator and validation level.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # Fase 3.5.V.R — Universal Decoder Coverage Reconciliation
 
 Verification-only. No new instruction families; no advance to 3.5.3/3.6; no

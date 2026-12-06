@@ -1,3 +1,89 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+# Current Architectural Decisions
+
+The following decisions extend the historical decision register.
+
+## AD-076-01 — macOS-first
+
+Apple M3/T8122 is the immediate architectural target.
+Unrelated universal ISA expansion is deferred.
+
+## AD-076-02 — Preserve existing implementations
+
+Reuse validated architectural modules.
+Do not replace functioning components merely to reorganize the tree.
+
+## AD-076-03 — GUESTSpecHOST
+
+GUESTSpecHOST is the approved future internal adaptation subsystem.
+
+Persistent specifications:
+
+    /EFI/BOOT/HOST/HostSpec.xml
+    /EFI/BOOT/GUEST/APPLE/M3Spec.xml
+
+HostSpec.xml is generated from discovered hardware capabilities.
+M3Spec.xml is provided by the installer before real-hardware boot.
+
+The existing HOSTSpecGUEST implementation is not renamed by this
+documentation change. XML schemas and migration remain pending.
+
+## AD-076-04 — CPUToCPU
+
+CPUToCPU supports native execution where compatible, translation,
+semantic emulation and hybrid execution.
+
+UniversalIR remains architecture-independent.
+
+Persistent JIT/AOT caching is planned. Cache compatibility and
+invalidation must be validated before reuse.
+
+## AD-076-05 — FIRMFixIMP
+
+FIRMFixIMP manages Apple firmware resources required for BaseSystem
+initialization and the subsequent installed-system boot path.
+
+Original firmware provenance must remain traceable.
+
+Installer and installed-system operation are distinct modes.
+
+## AD-076-06 — Armito Infrastructure
+
+A dedicated APFS volume within the main macOS APFS container is approved.
+
+The volume remains separate from Apple System and Data volumes.
+No additional physical partition is required by this design.
+
+The reference storage budget is 24 GB with dynamic allocation.
+It is not a mandatory fixed reservation.
+
+## AD-076-07 — Persistent boot
+
+The intended installed configuration uses BOOTX64.EFI and Armito.efi
+on the internal EFI System Partition.
+
+Boot without the installer USB is an objective, not a demonstrated
+capability.
+
+## AD-076-08 — Original software preservation
+
+Preserve original macOS applications and system software.
+Firmware adaptation must be isolated, explicit and traceable.
+
+## AD-076-09 — Validation authority
+
+Implementation, host validation, EFI integration and real guest
+execution are distinct milestones.
+
+Never promote a component to a later state without supporting evidence.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # Architectural Decisions
 
 Este documento registra decisões estabelecidas para orientar o

@@ -1,3 +1,29 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+## Current UniversalIR integration boundary
+
+UniversalIR is required for both reference execution and future
+real-hardware translation. It is not restricted to physical hosts.
+
+The existing IR data structures, validation and partial decoder
+lowering remain the implementation foundation.
+
+B3 will integrate UniversalIR into the EFI execution environment
+after the required architectural dependencies are available.
+
+The semantic representation must preserve architectural effects,
+memory ordering, exceptions and unsupported-operation information.
+
+No functional x86-64 execution backend is established by this update.
+
+See [CPUToCPU.md](CPUToCPU.md).
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # Universal IR
 
 ## 1. Papel

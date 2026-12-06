@@ -1,3 +1,27 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+## Current T8122 EFI integration
+
+The current EFI source integrates guest CPU state, MemoryBus,
+AppleMMU, AppleSMP and AppleFastIPI.
+
+AppleAIC is implemented in the architectural layer but is not
+yet linked into the current EFI build.
+
+Immediate priority: B2.5.6 — AppleAIC EFI Integration.
+
+The target controller exposes 4096 architectural IRQ lines.
+Integration must preserve the existing MemoryBus and SMP
+contracts.
+
+Guest execution remains unauthorized.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # Apple M3 / T8122 Integration
 
 ## Phase 2.2

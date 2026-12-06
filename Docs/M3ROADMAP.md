@@ -1,3 +1,25 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+## Current execution priority
+
+The detailed M3-0005D checkpoints below remain valid historical
+records. The immediate integration priority is B2.5.6 —
+AppleAIC EFI Integration.
+
+The latest architectural checkpoint is M3-0005D.7E.
+
+Architectural reference tests and EFI integration are separate
+development tracks. Completion of reference tests does not
+automatically close an EFI integration stage.
+
+See [BOOT-EFI.md](BOOT-EFI.md) for the current EFI boundary.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # Armito — Apple M3 Architectural Roadmap
 
 ## Primary objective

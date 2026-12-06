@@ -1,3 +1,155 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+# Current Master Development Direction
+
+**Baseline:** Armito v0.0.76
+**Primary target:** Apple M3 / T8122
+**Initial host:** x86-64
+**Development policy:** macOS-first
+**Current implementation priority:** B2.5.6 — AppleAIC EFI Integration
+
+## 1. Project direction
+
+Armito is a modular, firmware-oriented, host-adaptive architecture
+translation and execution infrastructure.
+
+Its immediate objective is to execute Apple Silicon macOS on supported
+non-Apple hardware through architectural translation, native execution
+where applicable, semantic emulation and hardware adaptation.
+
+Universal multi-architecture support remains a long-term objective.
+Expansion of unrelated ISA coverage is deferred until the primary
+macOS execution path becomes functional.
+
+Armito must preserve original macOS applications and system software
+where possible. Firmware adaptations are managed separately and must
+not be represented as transparent native compatibility without evidence.
+
+## 2. Development state terminology
+
+| State | Meaning |
+|---|---|
+| PLANNED | Approved design without completed implementation |
+| IMPLEMENTED | Source implementation exists |
+| VALIDATED | Defined tests have passed |
+| INTEGRATED | Connected to the intended execution environment |
+| BLOCKED | Required dependencies are unavailable |
+| DEFERRED | Intentionally outside the immediate critical path |
+
+Host validation does not establish EFI integration.
+EFI initialization does not establish guest execution.
+Guest execution does not establish macOS boot compatibility.
+
+## 3. Current implementation baseline
+
+The v0.0.76 source tree contains:
+
+- BOOTX64.EFI bootstrap infrastructure.
+- Armito.efi entry and initialization infrastructure.
+- HOSTSpecGUEST hardware capability discovery.
+- Apple M3 GuestSpec.
+- Host/guest correlation matrix.
+- Adaptive execution dependency graph.
+- Guest RAM allocation.
+- Guest MemoryBus integration.
+- Guest CPU architectural state.
+- AppleMMU EFI integration.
+- AppleSMP and AppleFastIPI integration.
+- Apple system register catalog.
+- AArch64 and Apple proprietary instruction decoding.
+- UniversalIR data structures and partial decoder integration.
+- Reference memory ordering and barrier contracts.
+
+The AppleAIC architectural implementation exists, but its EFI
+integration remains pending in this baseline.
+
+Guest firmware execution remains unauthorized and pending.
+
+## 4. Master implementation sequence
+
+| Stage | Objective | Baseline state |
+|---|---|---|
+| B1 | EFI bootstrap and Armito entry | Implemented |
+| B2 | Adaptive platform and guest infrastructure | Partial integration |
+| B2.5.6 | AppleAIC EFI integration | Immediate priority |
+| B2 closure | Remaining architectural runtime dependencies | Pending |
+| B3 | UniversalIR EFI integration | Pending |
+| CPUToCPU | Reference execution and host translation | Pending |
+| Firmware | FIRMFixIMP and firmware execution preparation | Planned |
+| Recovery | macOS BaseSystem execution | Blocked |
+| Installation | Persistent macOS installation | Blocked |
+| Runtime | Installed macOS execution | Blocked |
+
+This sequence is the current development direction, not a claim
+that all stage identifiers already exist in historical roadmaps.
+
+## 5. Adaptive execution architecture
+
+Conceptual execution flow:
+
+    ArmitoBoot
+        -> Armito Core
+        -> GUESTSpecHOST
+        -> CorrelationMatrix
+        -> ExecutionPlan
+        -> Guest architectural state
+        -> Decoder
+        -> UniversalIR
+        -> CPUToCPU
+        -> Host execution
+
+The existing HOSTSpecGUEST implementation is retained until the
+approved GUESTSpecHOST migration is implemented and validated.
+
+The Core remains the intended central orchestration authority.
+Existing EFI initialization code must not be mistaken for completed
+integration of every historical Core subsystem.
+
+## 6. Approved future subsystems
+
+- GUESTSpecHOST: persistent host/guest specification and adaptation.
+- CPUToCPU: native, translated, emulated and hybrid CPU execution.
+- FIRMFixIMP: firmware inventory, preparation and adaptation.
+- APPLEGPUToGPU: Apple GPU compatibility infrastructure.
+- ANEToGPU: neural execution adaptation.
+- ANEEMU: semantic neural execution fallback.
+- Armito Infrastructure: dedicated persistent APFS volume.
+
+These are approved architectural directions, not completed features.
+
+## 7. Documentation authority
+
+MASTER.md defines current project direction.
+STATUS.md records implementation state.
+M3ROADMAP.md records detailed Apple M3 checkpoints.
+ROADMAP.md preserves the broader multi-architecture roadmap.
+DECISIONS.md records architectural decisions.
+Individual subsystem documents define technical contracts.
+
+Historical sections remain available for traceability but do not
+override the current development direction.
+
+## 8. Immediate acceptance gate
+
+Before advancing beyond AppleAIC EFI integration:
+
+- Reuse the existing AppleAIC implementation.
+- Integrate the controller with MemoryBus and SMP.
+- Validate the supported interrupt routing contract.
+- Preserve previously validated guest architectural state.
+- Reject unauthorized guest execution.
+- Preserve EFI build and existing regression results.
+- Record actual test evidence before marking the stage complete.
+
+See [T8122-INTEGRATION.md](T8122-INTEGRATION.md) and
+[M3ROADMAP.md](M3ROADMAP.md).
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # Armito --- Documento Mestre de Desenvolvimento
 
 **Projeto:** Armito\

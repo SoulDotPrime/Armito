@@ -1,3 +1,22 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+## Historical phase closure
+
+The original phase closure remains preserved as historical
+validation evidence.
+
+It does not establish closure of B2, B3, CPUToCPU, firmware
+execution or macOS boot.
+
+New closure claims require evidence from the corresponding
+execution environment.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # Fase 3.5.3 — System, Privilege & Security Integration and Architectural Closure
 
 Verification-only. Consolidates 3.5.1/3.5.2/3.5.V/3.5.V.R. No execution

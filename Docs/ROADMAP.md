@@ -1,3 +1,28 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+## Current roadmap policy
+
+The universal roadmap is retained as the long-term development plan.
+
+The active critical path is Apple M3/T8122 macOS execution.
+
+Unrelated ISA expansion and optional architectural capabilities
+are deferred until the primary execution path becomes functional.
+
+Current sequence:
+
+    AppleAIC EFI -> B2 closure -> UniversalIR
+    -> CPUToCPU -> FIRMFixIMP -> BaseSystem
+    -> persistent macOS installation
+
+See [MASTER.md](MASTER.md) for current priorities.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # Fase 3.3.3 — validação abrangente e fechamento de controle (2026-11-26)
 
 Fase 3.3 encerrada: 76/76 formas-alvo com testemunho COMPLETE (49 desvios

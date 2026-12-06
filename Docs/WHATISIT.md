@@ -1,3 +1,26 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+## Current project definition
+
+Armito is a modular, firmware-oriented, host-adaptive architecture
+translation and execution infrastructure.
+
+Its first practical objective is Apple M3 macOS execution on
+supported x86-64 hardware.
+
+It combines architectural modeling, translation, native execution
+where compatible and semantic emulation.
+
+Armito is not yet a functional macOS boot solution.
+
+The broader multi-architecture objective remains unchanged.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # What is Armito?
 
 ## Definição

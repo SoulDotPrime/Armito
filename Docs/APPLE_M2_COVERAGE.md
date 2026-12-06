@@ -1,3 +1,22 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+## Historical Apple M2 baseline
+
+The Apple M2 coverage baseline remains preserved.
+
+Apple M3/T8122 is now the immediate development target.
+M2 evidence remains useful for shared architectural behavior,
+regression testing and future compatibility.
+
+M2 coverage must not be automatically promoted to M3 semantic
+execution coverage.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # Fase 3.5.V — Apple M2 Architectural Coverage Verification
 
 Verification-only phase. No runtime decoder semantics are modified; no new

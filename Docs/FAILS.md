@@ -1,3 +1,26 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+## Current known implementation blockers
+
+- AppleAIC EFI integration remains pending.
+- Apple system register runtime integration remains pending.
+- Guest architectural instruction dispatch is incomplete.
+- UniversalIR EFI integration remains pending.
+- CPUToCPU execution backend is unavailable.
+- Firmware execution is not authorized.
+- APFS persistence and installed-system boot are not demonstrated.
+
+These are implementation limitations, not newly reproduced
+runtime failures.
+
+Historical failures and their resolutions remain preserved.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # Limites após a Fase 3.3.3 (2026-11-26)
 
 Nenhuma lacuna de extração nas 76 formas-alvo: 76/76 COMPLETE, zero

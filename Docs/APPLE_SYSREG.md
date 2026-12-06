@@ -1,3 +1,26 @@
+<!-- ARMITO-CONSOLIDATION-BEGIN -->
+
+## Current Apple system register scope
+
+The implementation includes the Apple system register catalog,
+Apple M3 register candidates and access infrastructure.
+
+Catalog presence must not be interpreted as complete register
+semantics or authorized guest access.
+
+The EFI entry distinguishes:
+
+    APPLE_SYSREG_CATALOG=READY
+    APPLE_SYSREG_BACKEND=PENDING
+
+Unknown or unresolved register behavior must remain explicit.
+
+<!-- ARMITO-CONSOLIDATION-END -->
+
+---
+
+> Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
+
 # Apple System Register Catalog
 
 Reference: Darwin-M3 local workspace.
