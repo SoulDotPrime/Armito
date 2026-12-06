@@ -9,6 +9,7 @@
 #include "GuestMemoryBus.h"
 #include "GuestCPUState.h"
 #include "GuestMMU.h"
+#include "GuestAIC.h"
 
 static ARMITO_HOST_SPEC HostSpec;
 static ARMITO_GUEST_SPEC GuestSpec;
@@ -18,6 +19,7 @@ static ARMITO_GUEST_MEMORY GuestMemory;
 static ARMITO_GUEST_MEMORY_BUS GuestBus;
 static ARMITO_GUEST_CPU_STATE GuestCPUState;
 static ARMITO_GUEST_MMU GuestMMU;
+static ARMITO_GUEST_AIC GuestAIC;
 
 EFI_STATUS efi_main(
     EFI_HANDLE ImageHandle,
@@ -430,6 +432,49 @@ EFI_STATUS efi_main(
                                 Print(L"APPLE_SMP_SELFTEST=PASS\r\n");
                                 Print(L"APPLE_SMP_BACKEND=READY\r\n");
                                 Print(L"APPLE_FAST_IPI_BACKEND=READY\r\n");
+
+                                EFI_STATUS AICStatus =
+                                    ArmitoGuestAICInitialize(
+                                        &GuestAIC,
+                                        &GuestBus,
+                                        &GuestCPUState
+                                    );
+
+                                ArmitoGuestAICPrint(&GuestAIC);
+
+                                if (!EFI_ERROR(AICStatus)) {
+
+                                    ExecutionPlan.Nodes[
+                                        PlanAIC
+                                    ].BackendReady = TRUE;
+
+                                    AICStatus =
+                                        ArmitoExecutionPlanResolve(
+                                            &ExecutionPlan
+                                        );
+                                }
+
+                                if (EFI_ERROR(AICStatus)) {
+
+                                    ExecutionPlan.Nodes[
+                                        PlanAIC
+                                    ].BackendReady = FALSE;
+
+                                    ArmitoExecutionPlanResolve(
+                                        &ExecutionPlan
+                                    );
+
+                                    Print(
+                                        L"APPLE_AIC_BACKEND=FAIL: %r\r\n",
+                                        AICStatus
+                                    );
+
+                                } else {
+
+                                    Print(L"APPLE_AIC_SELFTEST=PASS\r\n");
+                                    Print(L"APPLE_AIC_BACKEND=READY\r\n");
+                                }
+
                             }
 
                         }
@@ -441,6 +486,13 @@ EFI_STATUS efi_main(
         }
 
         ArmitoExecutionPlanPrint(&ExecutionPlan);
+
+        Print(
+            L"APPLE_AIC_RUNTIME_READY=%s\r\n",
+            ExecutionPlan.Nodes[PlanAIC].BackendReady
+                ? L"YES" : L"NO"
+        );
+
 
         Print(L"ADAPTIVE_EXECUTION_PLAN=READY\r\n");
     }
