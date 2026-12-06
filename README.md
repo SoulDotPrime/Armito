@@ -1,3 +1,7 @@
+# Armito — A Brazilian Engineering Initiative 🇧🇷
+
+Armito is an independent Brazilian research and engineering initiative founded by SoulDotPrime, focused on cross-architecture translation, firmware interoperability, and host-adaptive execution infrastructure. Originating in Brazil, the project welcomes international collaboration.
+
 <!-- ARMITO-CONSOLIDATION-BEGIN -->
 
 ## Current Development Direction
@@ -37,7 +41,7 @@ The immediate development path is macOS-first.
 
 > Historical documentation follows. Where older status statements conflict with the current baseline above, the current baseline takes precedence.
 
-# Armito
+## Armito — Historical Overview
 
 Armito is a modular project for translating and preparing operations across processor architectures. Its current foundations include an AArch64 decoder, a universal intermediate representation, CPU state models, and a Core lifecycle that coordinates modules.
 
