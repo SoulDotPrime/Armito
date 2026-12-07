@@ -1,4 +1,14 @@
-# Armito — A Brazilian Engineering Initiative 🇧🇷
+<h1 align="center">ARMITO</h1>
+
+<p align="center">
+  <img src="Docs/Assets/armito-logo.png" alt="Armito logo" width="220">
+</p>
+
+<p align="center">
+  <em>We are planning a Discord server.</em>
+</p>
+
+## Armito — A Brazilian Engineering Initiative 🇧🇷
 
 Armito is an independent Brazilian research and engineering initiative founded by SoulDotPrime, focused on cross-architecture translation, firmware interoperability, and host-adaptive execution infrastructure. Originating in Brazil, the project welcomes international collaboration.
 
