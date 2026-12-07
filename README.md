@@ -26,8 +26,9 @@
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Discord-Community%20in%20planning-5865F2?style=flat-square&amp;logo=discord&amp;logoColor=white&amp;labelColor=101B2B" alt="Discord community in planning"><br>
-  <em>We are planning a Discord server.</em>
+  <a href="https://discord.gg/f5JBzyFqWE"><img src="https://img.shields.io/badge/Discord-Join%20our%20community-5865F2?style=for-the-badge&amp;logo=discord&amp;logoColor=white&amp;labelColor=101B2B" alt="Join the official Armito Discord community"></a><br>
+  <strong>Our official Discord community is now open!</strong><br>
+  <sub>Public Beta · Global · Brazil · China · Russia · USA</sub>
 </p>
 
 </div>
@@ -271,7 +272,13 @@ Catalog data remains with the AArch64 decoder (`Decoder/AARCH64/Catalog/`); the 
 
 Armito welcomes constructive technical discussion, reproducible reports and international collaboration. Please use the [issue tracker](https://github.com/SoulDotPrime/Armito/issues) for project-relevant reports.
 
-The Discord community is in planning; no public invitation is being announced yet.
+The [official Armito Discord community](https://discord.gg/f5JBzyFqWE) is now open in Public Beta. Join technical discussions, submit issues through VALIDTICKET and contribute solutions to the project.
+
+Choose one permanent community: GLOBAL (English), BR (Brazilian Portuguese), CHINA (Mandarin), RUSSIAN (Russian) or EUA (English). GLOBAL access is included with every selection.
+
+Community membership does not automatically grant repository or development branch access.
+
+**[Join the official Armito Discord →](https://discord.gg/f5JBzyFqWE)**
 
 ## License
 
